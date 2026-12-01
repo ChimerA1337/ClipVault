@@ -1,0 +1,42 @@
+# SPEC.md — ClipVault living requirements
+
+## AI meta-instructions
+
+These instructions govern any AI agent (or human) editing this file:
+
+1. This file is the single source of truth for what ClipVault must do. Code, README, and UI text must trace back to a requirement ID here.
+2. Requirement IDs are **permanent**. Never renumber, reuse, or delete an ID. If a requirement is dropped, keep the row and set Status to `Superseded by W-xx` or `Dropped`.
+3. New requirements get the next sequential ID (`W-nn`) with Status `Proposed` until accepted in a session.
+4. Allowed statuses: `Proposed`, `Planned`, `In progress`, `Done`, `Deferred`, `Superseded`, `Dropped`.
+5. Every editing session must append exactly one row to the **end-of-session update log** at the bottom (date UTC, session number, what changed and why). Do not edit old log rows.
+6. Never put real passwords, tokens, master passwords, or personal account data in this file — placeholders only.
+7. Keep each requirement to one testable sentence. Implementation details belong in README.md unless the requirement is explicitly marked `(impl)`.
+8. If two requirements conflict, the more recent update-log entry wins; record the conflict and resolution in that entry.
+
+## Requirements
+
+| ID | Requirement | Status | Notes |
+|----|-------------|--------|-------|
+| W-01 | The app shall copy any stored account's password to the system clipboard with a single click. | In progress | Implemented via `copy_password`; not yet compiled in this environment. |
+| W-02 | The app shall manage multiple accounts (add, edit, delete), each with name, username, password, URL, and notes. | In progress | CRUD in `vault.rs` + `commands.rs`; blank password on edit keeps the old one. |
+| W-03 | Access shall be gated by a master password; the app shall start locked. | In progress | `unlock`/`lock` commands; lock screen in `src/index.html`. |
+| W-04 | The vault shall be encrypted at rest with AES-256-GCM using a key derived from the master password via Argon2id; no plaintext secrets on disk. | In progress | `vault.rs`; on-disk format is a base64 JSON envelope, never plaintext. |
+| W-05 | The clipboard shall be auto-cleared after a configurable TTL (default 30 s), and only if its content is unchanged. | In progress | `clipboard.rs` timer thread; TTL setting in the UI footer (W-05 config). |
+| W-06 | The one-click copy path shall never send a password to the frontend JS; in-memory secrets shall be zeroized on lock. | In progress | Backend writes the clipboard directly; `Zeroizing` key in `vault.rs`. Exception: explicit `reveal_password` for manual viewing. |
+| W-07 | The app shall be lightweight: Tauri + vanilla JS, no heavy framework, release build optimized for size. | In progress | No npm build step; `opt-level="z"`, LTO, strip in `Cargo.toml`. |
+| W-08 | The app shall run on Windows, macOS, and Linux. | Planned | Single cross-platform codebase; needs per-OS testing. |
+| W-09 | The user shall be able to lock the vault manually, and re-unlocking shall require the master password. | In progress | Lock button in header. |
+| W-10 | The vault shall auto-lock after a configurable idle timeout. | Planned | Not yet implemented. |
+| W-11 | The user shall be able to search/filter the account list by name or username. | In progress | Client-side filter in `src/main.js`. |
+| W-12 | On first run (no vault file), the app shall offer to create a master password and initialize a new empty vault. | In progress | `needs_setup` command + confirm field on the lock screen. |
+| W-13 | The app shall also copy an account's username with one click as a secondary action. | In progress | `copy_username` command + button. |
+| W-14 | The app shall surface friendly errors (wrong master password, corrupted vault, duplicate name, missing account) without crashing or leaking secrets. | In progress | Errors returned as strings to the UI and shown in the lock screen / form / toast. |
+| W-15 | No secrets shall appear in logs, git history, README.md, SPEC.md, or LLM_PROCESS.md; vault files shall be gitignored. | In progress | `.gitignore` covers `*.enc`; docs use placeholders only. |
+| W-16 | The project shall maintain README.md (architecture), SPEC.md (this file), and LLM_PROCESS.md (AI session log). | In progress | All three exist; LLM_PROCESS.md is filled in per session. |
+
+## End-of-session update log
+
+| Session | Date (UTC) | Changes |
+|---------|------------|---------|
+| 1 | 2026-12-01 | Initial SPEC created with W-01…W-16 after stack decision (Tauri v2 chosen over Python/Tkinter). Most items marked "In progress" because the scaffold was written but could not be compiled inside the sandbox (no system webkit/GTK libs); verification on a real desktop is the next step. |
+| 2 | 2026-12-01 | GitHub connected via the session's `github_app` connector; project delivered to `ChimerA1337/ClipVault` on branch `vibe/clipvault-scaffold-2461e3` with a draft PR. No requirement changes. |

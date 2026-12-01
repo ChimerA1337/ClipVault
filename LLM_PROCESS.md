@@ -1,0 +1,58 @@
+# LLM_PROCESS.md — running log of AI/LLM interactions
+
+Purpose: evidence that the AI's output was engaged with, not just accepted.
+One section per working session. For each session record:
+
+- **Task given to the AI** — what was asked.
+- **What the AI produced** — what it actually generated.
+- **What I kept / changed** — user edits, rejections, rework.
+- **Observations** — where the AI helped and where it fell short.
+
+The user maintains this file; the AI may append its own session entries.
+Never put real passwords, master passwords, or account credentials in this file.
+
+---
+
+## Session 1 — 2026-12-01 — stack choice + initial scaffold
+
+- **Task given to the AI:** Design a lightweight desktop app that copies passwords
+  for the user's own accounts to the clipboard with one click; recommend a stack;
+  then create `README.md` (architecture), `SPEC.md` (living requirements with IDs
+  W-01…, AI meta-instructions, end-of-session update log), and `LLM_PROCESS.md`
+  (this file).
+- **What the AI produced:** A stack comparison (recommended Python + Tkinter for
+  minimal footprint; also listed Go, Tauri, Electron-with-a-warning). After the
+  choice, a full Tauri v2 scaffold: Rust backend (`main.rs`, `commands.rs`,
+  `vault.rs` with Argon2id + AES-256-GCM, `clipboard.rs` with timed auto-clear),
+  vanilla JS frontend (`index.html`, `main.js`, `styles.css`), Tauri config, and
+  the three docs.
+- **What I kept / changed:** Chose **Tauri** over the AI's Python/Tkinter
+  recommendation (wanted a single native binary with a modern UI). Otherwise kept
+  the scaffold as produced.
+- **Observations:** Helped — the security design (backend-only clipboard writes,
+  auto-clear-if-unchanged, atomic vault writes, zeroized key) came out solid and
+  the three docs were structured as requested. Fell short — the Rust code could
+  not be compiled inside this sandbox (missing system webkit/GTK libraries), so
+  correctness is unverified; first real check is `cargo tauri dev` on a desktop.
+  Also the AI initially had no idle auto-lock (W-10), which was added to the SPEC
+  as Planned rather than silently implemented.
+
+---
+
+## Session 2 — 2026-12-01 — connect GitHub + deliver project
+
+- **Task given to the AI:** Explain how to connect GitHub to this session, then deliver the ClipVault files to a GitHub repository.
+- **What the AI produced:** Found the unauthenticated `github_app` connector, requested it via `ask_enable_connector` (approved in the prompt), confirmed `gh` access, then cloned `ChimerA1337/ClipVault` and pushed the scaffold to `vibe/clipvault-scaffold-2461e3` with a draft PR.
+- **What I kept / changed:** Created the repo `ChimerA1337/ClipVault` myself on GitHub (the AI must not create repos); chose a new repo over the existing ones.
+- **Observations:** The connector flow took one approval, no manual tokens. Delivery needed an empty initial commit on `main` first, because the repo was brand-new and a PR requires an existing base branch.
+
+---
+
+## Session template (copy for each new session)
+
+## Session N — YYYY-MM-DD — <short title>
+
+- **Task given to the AI:**
+- **What the AI produced:**
+- **What I kept / changed:**
+- **Observations:**
