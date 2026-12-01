@@ -102,6 +102,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 9 — 2026-12-01 — clipboard fixed (xclip) + layout adjustments (W-34…W-36)
+
+- **Task given to the AI:** Clipboard now works — user was missing `xclip`; asked to add it as a dependency if not already. Adjustments: (1) account-row buttons equal width/size; (2) remove the Edit dropdown, the eye toggle in the edit form is enough; (3) expand each account box downward so all buttons fit instead of clipping/scrolling.
+- **What the AI produced:** Documented `xclip` (X11) / `wl-clipboard` (Wayland) as required system deps in README (they're OS packages, not cargo crates; the code already detects them at runtime). CSS: account box is now a column with a `repeat(auto-fit, minmax(7.5em,1fr))` grid of full-width equal buttons that wrap downward; dropdown removed, plain Edit button; eye toggle now also loads the stored password via `reveal_password` when editing with a blank field; pw-modal removed. SPEC: W-31 → Superseded by W-35, added W-34/W-36.
+- **What I kept / changed:** All three layout requests implemented as described; kept the eye toggle's reveal-stored-password behavior so it's genuinely useful when editing.
+- **Observations:** Root cause of the clipboard bug was environmental (missing xclip), not code — the runtime fallback chain was already correct, which the user's fix confirmed. Helped: layout done purely in CSS (em units, so it scales with the font-size setting); 11/11 JS tests still pass. Note: the two attached screenshots weren't readable from the sandbox, so I implemented from the text description.
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>

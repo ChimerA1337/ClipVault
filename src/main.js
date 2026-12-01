@@ -96,10 +96,6 @@ async function init() {
     saveBtn: $("save-btn"),
     cancelBtn: $("cancel-btn"),
     formError: $("form-error"),
-    pwModal: $("pw-modal"),
-    pwTitle: $("pw-title"),
-    pwValue: $("pw-value"),
-    pwClose: $("pw-close"),
     toast: $("toast"),
   };
 
@@ -183,17 +179,6 @@ async function init() {
     return b;
   }
 
-  function makeEditMenu(account) {
-    const menu = document.createElement("details");
-    menu.className = "menu";
-    const summary = document.createElement("summary");
-    summary.textContent = "Edit ▾";
-    menu.appendChild(summary);
-    menu.appendChild(makeBtn("Edit account", "", () => openModal(account)));
-    menu.appendChild(makeBtn("Show password", "", () => showPassword(account.name)));
-    return menu;
-  }
-
   function renderAccounts() {
     const filtered = filterAccounts(accounts, els.search.value);
     els.list.textContent = "";
@@ -230,7 +215,7 @@ async function init() {
       actions.appendChild(
         makeBtn(copyLabelFor(a), "", () => copySecret("copy_username", a.name))
       );
-      actions.appendChild(makeEditMenu(a));
+      actions.appendChild(makeBtn("Edit", "", () => openModal(a)));
       actions.appendChild(makeBtn("Delete", "danger", () => removeAccount(a.name)));
 
       li.appendChild(info);
@@ -247,22 +232,6 @@ async function init() {
       console.error("copy failed:", e);
       toast(String(e));
     }
-  }
-
-  async function showPassword(name) {
-    try {
-      const pw = await invoke("reveal_password", { name });
-      els.pwTitle.textContent = name;
-      els.pwValue.textContent = pw;
-      els.pwModal.classList.remove("hidden");
-    } catch (e) {
-      toast(String(e));
-    }
-  }
-
-  function closePwModal() {
-    els.pwModal.classList.add("hidden");
-    els.pwValue.textContent = "";
   }
 
   async function removeAccount(name) {
@@ -389,8 +358,15 @@ async function init() {
   });
   els.saveBtn.addEventListener("click", saveAccount);
   els.cancelBtn.addEventListener("click", closeModal);
-  els.pwClose.addEventListener("click", closePwModal);
-  els.fPassToggle.addEventListener("click", () => {
+  els.fPassToggle.addEventListener("click", async () => {
+    if (editing && els.fPass.value === "") {
+      try {
+        els.fPass.value = await invoke("reveal_password", { name: editing });
+      } catch (e) {
+        toast(String(e));
+        return;
+      }
+    }
     const show = els.fPass.type === "password";
     els.fPass.type = show ? "text" : "password";
     els.fPassToggle.textContent = show ? "🙈" : "👁";

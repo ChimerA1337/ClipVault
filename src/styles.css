@@ -220,8 +220,8 @@ select:focus {
 
 .account {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: stretch;
   gap: var(--space-2);
   padding: var(--space-2) 0.7em;
   border: 1px solid var(--border);
@@ -240,80 +240,19 @@ select:focus {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 12em;
 }
 
 .account .actions {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5em, 1fr));
   gap: var(--space-1);
-  flex-shrink: 0;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  align-items: center;
 }
 
-.account .actions button,
-.account .actions summary {
-  padding: 0.3em 0.55em;
-  font-size: 0.75em;
-}
-
-.menu {
-  position: relative;
-}
-
-.menu summary {
-  list-style: none;
-  background: var(--panel);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 0.4em;
-  cursor: pointer;
-  user-select: none;
-}
-
-.menu summary::-webkit-details-marker {
-  display: none;
-}
-
-.menu summary:hover {
-  border-color: var(--accent);
-}
-
-.menu button {
-  display: block;
+.account .actions button {
   width: 100%;
-  text-align: left;
-  border: none;
-  border-radius: 0;
-  background: var(--panel);
-}
-
-.menu button:first-of-type {
-  border-top: 1px solid var(--border);
-  border-radius: 0 0 0.4em 0.4em;
-}
-
-.menu[open] {
-  position: relative;
-}
-
-.menu[open] button {
-  position: absolute;
-  left: 0;
-  right: 0;
-  z-index: 10;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-}
-
-.menu[open] button:first-of-type {
-  top: 100%;
-}
-
-.menu[open] button:last-of-type {
-  top: calc(100% + 2.2em);
-  border-radius: 0 0 0.4em 0.4em;
-  border-bottom: 1px solid var(--border);
+  text-align: center;
+  padding: 0.45em 0.5em;
+  font-size: 0.8em;
 }
 
 #main-screen footer {

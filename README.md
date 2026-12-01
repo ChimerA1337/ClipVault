@@ -52,7 +52,7 @@ assignment's "networking" concern maps to the data layer (persistence + crypto).
 
 | File | Responsibility |
 |---|---|
-| `src/index.html` | DOM skeleton: lock screen, account list, settings screen, add/edit + show-password modals, toast. |
+| `src/index.html` | DOM skeleton: lock screen, account list, settings screen, add/edit modal (password field with eye toggle), toast. |
 | `src/main.js` | View logic as an ES module. Pure, exported helpers (`filterAccounts`, `screenFor`, `parseTtl`, `copyToastMessage`, `buildEntry`) are unit-tested; DOM wiring lives in `init()`, which only runs inside the Tauri webview. |
 | `src/main.test.mjs` | UI/ViewModel tests (`node --test`): state→screen mapping, search filtering, TTL parsing, toast text, form→entry mapping. |
 | `src/styles.css` | Themes (dark default, light, system via `prefers-color-scheme`), em-based scaling driven by the `--fs` font-size setting, spacing scale, busy/empty/error states, toast, responsive wrapping layout. |
@@ -98,7 +98,11 @@ atomically (temp file + rename). **Lock** drops and zeroizes the key and plainte
 
 Prerequisites: Rust stable, Tauri v2 OS deps (on Arch: `sudo pacman -S --needed
 webkit2gtk-4.1 base-devel curl wget file openssl appmenu-gtk-module
-libappindicator-gtk3 librsvg xdotool cargo-tauri`, plus rustup), then:
+libappindicator-gtk3 librsvg xdotool cargo-tauri`, plus rustup), **plus a
+clipboard tool**: `xclip` on X11 or `wl-clipboard` on Wayland
+(`sudo pacman -S xclip` / `sudo pacman -S wl-clipboard`) — the app uses these to
+own the clipboard; without them it falls back to arboard, which is unreliable on
+Wayland. Then:
 
 ```bash
 cd src-tauri
