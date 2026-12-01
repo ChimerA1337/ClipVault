@@ -289,25 +289,32 @@ select:focus {
   padding: 0.3em 0.4em;
 }
 
-#modal,
-#pw-modal {
+.modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.55);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  z-index: 50;
+  background: rgba(0, 0, 0, 0.35);
 }
 
 .modal-card {
+  position: absolute;
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 0.6em;
   padding: var(--space-4);
   width: 22em;
   max-width: 92vw;
-  max-height: 90vh;
+  max-height: 80vh;
   overflow-y: auto;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.btn-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
 }
 
 .modal-card h2 {

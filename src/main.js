@@ -207,12 +207,12 @@ async function init() {
     }
   }
 
-  function confirmDialog(title, msg, yesLabel = "Delete") {
+  function confirmDialog(title, msg, yesLabel = "Delete", trigger = null) {
     return new Promise((resolve) => {
       els.confirmTitle.textContent = title;
       els.confirmMsg.textContent = msg;
       els.confirmYes.textContent = yesLabel;
-      els.confirmModal.classList.remove("hidden");
+      openNear(els.confirmModal, trigger);
       const done = (val) => {
         els.confirmModal.classList.add("hidden");
         els.confirmYes.removeEventListener("click", onYes);
@@ -230,8 +230,34 @@ async function init() {
     const b = document.createElement("button");
     b.textContent = label;
     if (cls) b.className = cls;
-    b.addEventListener("click", onClick);
+    b.addEventListener("click", (e) => onClick(e.currentTarget));
     return b;
+  }
+
+  function openNear(overlay, trigger) {
+    overlay.classList.remove("hidden");
+    const card = overlay.querySelector(".modal-card");
+    card.style.visibility = "hidden";
+    card.style.left = "";
+    card.style.top = "";
+    const cw = card.offsetWidth;
+    const ch = card.offsetHeight;
+    let left;
+    let top;
+    if (trigger && trigger.getBoundingClientRect) {
+      const r = trigger.getBoundingClientRect();
+      left = Math.min(Math.max(8, r.left + r.width / 2 - cw / 2), window.innerWidth - cw - 8);
+      top = r.bottom + 8;
+      if (top + ch > window.innerHeight - 8) {
+        top = Math.max(8, r.top - ch - 8);
+      }
+    } else {
+      left = Math.max(8, (window.innerWidth - cw) / 2);
+      top = Math.max(8, (window.innerHeight - ch) / 3);
+    }
+    card.style.left = `${left}px`;
+    card.style.top = `${top}px`;
+    card.style.visibility = "";
   }
 
   function renderAccounts() {
@@ -270,8 +296,8 @@ async function init() {
       actions.appendChild(
         makeBtn(copyLabelFor(a), "", () => copySecret("copy_username", a.name))
       );
-      actions.appendChild(makeBtn("Edit", "", () => openModal(a)));
-      actions.appendChild(makeBtn("Delete", "danger", () => removeAccount(a.name)));
+      actions.appendChild(makeBtn("Edit", "", (btn) => openModal(a, btn)));
+      actions.appendChild(makeBtn("Delete", "danger", (btn) => removeAccount(a.name, btn)));
 
       li.appendChild(info);
       li.appendChild(actions);
@@ -289,8 +315,8 @@ async function init() {
     }
   }
 
-  async function removeAccount(name) {
-    const ok = await confirmDialog("Delete account?", `Delete "${name}"? This cannot be undone.`);
+  async function removeAccount(name, trigger) {
+    const ok = await confirmDialog("Delete account?", `Delete "${name}"? This cannot be undone.`, "Delete", trigger);
     if (!ok) return;
     try {
       await invoke("delete_account", { name });
@@ -301,7 +327,7 @@ async function init() {
     }
   }
 
-  function openModal(account) {
+  function openModal(account, trigger) {
     editing = account ? account.name : null;
     els.formTitle.textContent = account ? "Edit account" : "Add account";
     els.fName.value = account ? account.name : "";
@@ -313,7 +339,7 @@ async function init() {
     els.fPass.placeholder = account ? "Leave blank to keep current password" : "Password";
     els.fNotes.value = "";
     els.formError.textContent = "";
-    els.modal.classList.remove("hidden");
+    openNear(els.modal, trigger || els.addBtn);
     els.fName.focus();
   }
 
@@ -405,7 +431,8 @@ async function init() {
     const ok = await confirmDialog(
       "Remove master password?",
       "The vault will stay encrypted at rest, but the app will open without a password from now on.",
-      "Remove"
+      "Remove",
+      els.mpRemoveBtn
     );
     if (!ok) return;
     try {
@@ -455,7 +482,7 @@ async function init() {
   });
   els.masterToggle.addEventListener("click", () => togglePw(els.master, els.masterToggle));
   els.search.addEventListener("input", renderAccounts);
-  els.addBtn.addEventListener("click", () => openModal(null));
+  els.addBtn.addEventListener("click", (e) => openModal(null, e.currentTarget));
   els.settingsBtn.addEventListener("click", () => {
     showMain("settings");
     refreshMasterStatus();
@@ -471,7 +498,7 @@ async function init() {
     els.mpError.textContent = "";
     els.mpNew.value = "";
     els.mpConfirm.value = "";
-    els.mpModal.classList.remove("hidden");
+    openNear(els.mpModal, els.mpSetBtn);
     els.mpNew.focus();
   });
   els.mpRemoveBtn.addEventListener("click", removeMasterPassword);
@@ -510,6 +537,11 @@ async function init() {
     } catch (e) {
       toast(String(e));
     }
+  });
+  document.querySelectorAll(".modal-overlay").forEach((ov) => {
+    ov.addEventListener("click", (e) => {
+      if (e.target === ov) ov.classList.add("hidden");
+    });
   });
   els.ttlSave.addEventListener("click", async () => {
     const n = parseTtl(els.ttl.value);
