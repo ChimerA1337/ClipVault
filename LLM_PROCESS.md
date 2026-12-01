@@ -84,6 +84,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 7 — 2026-12-01 — clipboard bug report + UI change requests (W-26…W-30)
+
+- **Task given to the AI:** User reported that on their Arch laptop, Copy PW / Copy user does not actually put anything on the clipboard (paste yields nothing). Also requested: (1) buttons labeled "Copy Password" and "Copy Username"/"Copy Email" depending on '@' in the username field; (2) a settings tab with light/dark/system theme and button size; (3) a per-account button to reveal the password; (4) rename "Lock" to "Log out".
+- **What the AI produced:** Clipboard layer rewritten with a Linux fallback chain (wl-copy on Wayland, xclip on X11, xsel, then arboard) for both write and read (used by the auto-clear check); frontend gained `copyLabelFor`, `resolveTheme`, `buttonSizeClass` pure functions + settings screen (localStorage-persisted) + show-password modal (backend `reveal_password`, DOM cleared on close) + "Log out" label. SPEC gained W-26…W-30.
+- **What I kept / changed:** Kept all four requests as specified; the clipboard fix is the risky part — root cause on Wayland is usually arboard needing a data-control protocol, hence the wl-copy/xclip fallback.
+- **Observations:** Helped — tests grew to 11 JS + 34 Rust, all passing in-sandbox; new pure functions were test-covered (label rule, theme resolution, size fallback). Fell short — the clipboard behavior cannot be reproduced headless in the sandbox, so W-26 is verified only by code + unit tests of the pure parts; the user must confirm on the desktop. If it still fails, the toast will now show the exact tool error, which will pinpoint the cause.
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>

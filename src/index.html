@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="system">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ClipVault</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body>
+<body data-btn-size="md">
   <section id="lock-screen">
     <h1 id="lock-title">Unlock ClipVault</h1>
     <p class="hint">Your vault is encrypted on disk. Enter the master password to open it.</p>
@@ -22,13 +22,33 @@
     <header>
       <input id="search" type="search" placeholder="Search accounts…" />
       <button id="add-btn" class="primary" title="Add account">+</button>
-      <button id="lock-btn" title="Lock vault">Lock</button>
+      <button id="settings-btn" title="Settings">⚙</button>
+      <button id="logout-btn" title="Log out">Log out</button>
     </header>
     <ul id="account-list"></ul>
     <footer>
       <label>Clear clipboard after <input id="ttl" type="number" min="0" max="3600" /> s</label>
       <button id="ttl-save">Save</button>
     </footer>
+  </section>
+
+  <section id="settings-screen" class="hidden">
+    <header class="sub">
+      <button id="back-btn">← Back</button>
+      <h2>Settings</h2>
+    </header>
+    <div class="settings-body">
+      <h3>Theme</h3>
+      <label class="radio"><input type="radio" name="theme" value="light" /> Light</label>
+      <label class="radio"><input type="radio" name="theme" value="dark" /> Dark</label>
+      <label class="radio"><input type="radio" name="theme" value="system" /> System</label>
+      <h3>Button size</h3>
+      <select id="btn-size">
+        <option value="sm">Small</option>
+        <option value="md">Medium</option>
+        <option value="lg">Large</option>
+      </select>
+    </div>
   </section>
 
   <div id="modal" class="hidden">
@@ -44,6 +64,16 @@
         <button id="cancel-btn">Cancel</button>
       </div>
       <p id="form-error" class="error"></p>
+    </div>
+  </div>
+
+  <div id="pw-modal" class="hidden">
+    <div class="modal-card">
+      <h2 id="pw-title">Password</h2>
+      <code id="pw-value" class="pw-value"></code>
+      <div class="modal-actions">
+        <button id="pw-close" class="primary">Close</button>
+      </div>
     </div>
   </div>
 

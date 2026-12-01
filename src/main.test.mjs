@@ -6,6 +6,9 @@ import {
   parseTtl,
   copyToastMessage,
   buildEntry,
+  copyLabelFor,
+  resolveTheme,
+  buttonSizeClass,
   MAX_TTL,
 } from "./main.js";
 
@@ -77,4 +80,26 @@ test("buildEntry trims text fields but keeps the password verbatim", () => {
   assert.equal(e.password, " p@ss word ");
   assert.equal(e.url, "https://x");
   assert.equal(e.notes, "n");
+});
+
+test("copyLabelFor says Copy Email when username contains @, else Copy Username", () => {
+  assert.equal(copyLabelFor(accounts[0]), "Copy Username");
+  assert.equal(copyLabelFor(accounts[1]), "Copy Email");
+  assert.equal(copyLabelFor(accounts[2]), "Copy Username");
+});
+
+test("resolveTheme maps choices, with system following the OS preference", () => {
+  assert.equal(resolveTheme("light", true), "light");
+  assert.equal(resolveTheme("dark", false), "dark");
+  assert.equal(resolveTheme("system", true), "dark");
+  assert.equal(resolveTheme("system", false), "light");
+  assert.equal(resolveTheme("bogus", false), "dark");
+});
+
+test("buttonSizeClass accepts sm/md/lg and defaults to md", () => {
+  assert.equal(buttonSizeClass("sm"), "sm");
+  assert.equal(buttonSizeClass("md"), "md");
+  assert.equal(buttonSizeClass("lg"), "lg");
+  assert.equal(buttonSizeClass("xxl"), "md");
+  assert.equal(buttonSizeClass(undefined), "md");
 });

@@ -52,7 +52,7 @@ assignment's "networking" concern maps to the data layer (persistence + crypto).
 
 | File | Responsibility |
 |---|---|
-| `src/index.html` | DOM skeleton: lock screen, account list, add/edit modal, toast. |
+| `src/index.html` | DOM skeleton: lock screen, account list, settings screen, add/edit + show-password modals, toast. |
 | `src/main.js` | View logic as an ES module. Pure, exported helpers (`filterAccounts`, `screenFor`, `parseTtl`, `copyToastMessage`, `buildEntry`) are unit-tested; DOM wiring lives in `init()`, which only runs inside the Tauri webview. |
 | `src/main.test.mjs` | UI/ViewModel tests (`node --test`): state→screen mapping, search filtering, TTL parsing, toast text, form→entry mapping. |
 | `src/styles.css` | Dark theme on a consistent spacing scale (`--space-1…5`), designed loading (disabled/busy unlock button), empty and error states, toast. |
@@ -67,7 +67,7 @@ assignment's "networking" concern maps to the data layer (persistence + crypto).
 | `src-tauri/src/session.rs` | `Session`: unlock/lock, key + salt + decrypted vault in memory (zeroized on lock), CRUD orchestration with persistence after each mutation. |
 | `src-tauri/src/model.rs` | Domain model: `Entry`, `AccountInfo`, `DomainError`, `Vault` with all business rules. |
 | `src-tauri/src/data.rs` | Data layer: Argon2id KDF, AES-256-GCM, base64 envelope parsing/mapping, `VaultStore` (load/create/save, atomic writes). |
-| `src-tauri/src/clipboard.rs` | Clipboard service + pure helpers (`clear_delay`, `should_clear`) covered by tests. |
+| `src-tauri/src/clipboard.rs` | Clipboard service: on Linux tries `wl-copy`/`xclip`/`xsel` before arboard (Wayland-safe), plus pure helpers (`clear_delay`, `should_clear`) covered by tests. |
 | `README.md` | This file. |
 | `SPEC.md` | Living requirements (W-01…W-25) with AI meta-instructions and a session update log. |
 | `LLM_PROCESS.md` | Running log of AI/LLM working sessions. |
@@ -91,7 +91,7 @@ atomically (temp file + rename). **Lock** drops and zeroizes the key and plainte
 
 - At rest: `vault.enc` is a JSON envelope `{version, kdf, salt, nonce, ciphertext}`, all base64 — never plaintext.
 - In memory: key wrapped in `Zeroizing<[u8; 32]>`; `Vault` deliberately has no `Debug` impl so secrets can't leak into logs via `{:?}`.
-- Clipboard: the copy path is executed by the Rust backend (the password never enters the webview JS), and the clipboard auto-clears after a configurable TTL (default 30 s), only if unchanged.
+- Clipboard: the copy path is executed by the Rust backend (the password never enters the webview JS), and the clipboard auto-clears after a configurable TTL (default 30 s), only if unchanged. On Linux the write/read goes through `wl-copy`/`xclip`/`xsel` when available, falling back to arboard.
 - No secrets in git/logs/docs; `*.enc` is gitignored.
 
 ## Running and building

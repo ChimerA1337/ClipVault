@@ -1,6 +1,8 @@
 const invoke = (...args) => window.__TAURI__.core.invoke(...args);
 
 export const MAX_TTL = 3600;
+export const THEME_KEY = "clipvault.theme";
+export const BTN_SIZE_KEY = "clipvault.btnSize";
 
 export function filterAccounts(accounts, query) {
   const q = query.trim().toLowerCase();
@@ -39,11 +41,26 @@ export function buildEntry(form) {
   };
 }
 
+export function copyLabelFor(account) {
+  return account.username.includes("@") ? "Copy Email" : "Copy Username";
+}
+
+export function resolveTheme(choice, prefersDark) {
+  if (choice === "system") return prefersDark ? "dark" : "light";
+  return choice === "light" || choice === "dark" ? choice : "dark";
+}
+
+export function buttonSizeClass(size) {
+  if (size === "sm" || size === "md" || size === "lg") return size;
+  return "md";
+}
+
 async function init() {
   const $ = (id) => document.getElementById(id);
   const els = {
     lockScreen: $("lock-screen"),
     mainScreen: $("main-screen"),
+    settingsScreen: $("settings-screen"),
     lockTitle: $("lock-title"),
     master: $("master-password"),
     confirmRow: $("confirm-row"),
@@ -53,7 +70,10 @@ async function init() {
     search: $("search"),
     list: $("account-list"),
     addBtn: $("add-btn"),
-    lockBtn: $("lock-btn"),
+    settingsBtn: $("settings-btn"),
+    logoutBtn: $("logout-btn"),
+    backBtn: $("back-btn"),
+    btnSize: $("btn-size"),
     ttl: $("ttl"),
     ttlSave: $("ttl-save"),
     modal: $("modal"),
@@ -66,6 +86,10 @@ async function init() {
     saveBtn: $("save-btn"),
     cancelBtn: $("cancel-btn"),
     formError: $("form-error"),
+    pwModal: $("pw-modal"),
+    pwTitle: $("pw-title"),
+    pwValue: $("pw-value"),
+    pwClose: $("pw-close"),
     toast: $("toast"),
   };
 
@@ -80,9 +104,20 @@ async function init() {
     toastTimer = setTimeout(() => els.toast.classList.remove("show"), ms);
   }
 
+  function showMain(view) {
+    els.lockScreen.classList.add("hidden");
+    els.mainScreen.classList.toggle("hidden", view !== "list");
+    els.settingsScreen.classList.toggle("hidden", view !== "settings");
+  }
+
   function showScreen(unlocked) {
-    els.lockScreen.classList.toggle("hidden", unlocked);
-    els.mainScreen.classList.toggle("hidden", !unlocked);
+    if (unlocked) {
+      showMain("list");
+    } else {
+      els.lockScreen.classList.remove("hidden");
+      els.mainScreen.classList.add("hidden");
+      els.settingsScreen.classList.add("hidden");
+    }
   }
 
   function setBusy(busy) {
@@ -90,6 +125,43 @@ async function init() {
     els.unlockBtn.textContent = busy ? "Unlocking…" : "Unlock";
     els.master.disabled = busy;
     els.confirm.disabled = busy;
+  }
+
+  function applyTheme(choice) {
+    const resolved = resolveTheme(
+      choice,
+      typeof matchMedia !== "undefined" &&
+        matchMedia("(prefers-color-scheme: dark)").matches
+    );
+    document.documentElement.dataset.theme = choice;
+    document.documentElement.style.colorScheme = resolved;
+    try {
+      localStorage.setItem(THEME_KEY, choice);
+    } catch {}
+  }
+
+  function applyBtnSize(size) {
+    document.body.dataset.btnSize = buttonSizeClass(size);
+    try {
+      localStorage.setItem(BTN_SIZE_KEY, size);
+    } catch {}
+  }
+
+  function loadSettings() {
+    let theme = "system";
+    let size = "md";
+    try {
+      theme = localStorage.getItem(THEME_KEY) || "system";
+      size = localStorage.getItem(BTN_SIZE_KEY) || "md";
+    } catch {}
+    applyTheme(theme);
+    applyBtnSize(size);
+    document
+      .querySelectorAll('input[name="theme"]')
+      .forEach((r) => {
+        r.checked = r.value === theme;
+      });
+    els.btnSize.value = buttonSizeClass(size);
   }
 
   function makeBtn(label, cls, onClick) {
@@ -131,11 +203,12 @@ async function init() {
       const actions = document.createElement("div");
       actions.className = "actions";
       actions.appendChild(
-        makeBtn("Copy PW", "primary", () => copySecret("copy_password", a.name))
+        makeBtn("Copy Password", "primary", () => copySecret("copy_password", a.name))
       );
       actions.appendChild(
-        makeBtn("Copy user", "", () => copySecret("copy_username", a.name))
+        makeBtn(copyLabelFor(a), "", () => copySecret("copy_username", a.name))
       );
+      actions.appendChild(makeBtn("Show", "", () => showPassword(a.name)));
       actions.appendChild(makeBtn("Edit", "", () => openModal(a)));
       actions.appendChild(makeBtn("Delete", "danger", () => removeAccount(a.name)));
 
@@ -152,6 +225,22 @@ async function init() {
     } catch (e) {
       toast(String(e));
     }
+  }
+
+  async function showPassword(name) {
+    try {
+      const pw = await invoke("reveal_password", { name });
+      els.pwTitle.textContent = name;
+      els.pwValue.textContent = pw;
+      els.pwModal.classList.remove("hidden");
+    } catch (e) {
+      toast(String(e));
+    }
+  }
+
+  function closePwModal() {
+    els.pwModal.classList.add("hidden");
+    els.pwValue.textContent = "";
   }
 
   async function removeAccount(name) {
@@ -246,6 +335,8 @@ async function init() {
     }
   }
 
+  loadSettings();
+
   const needsSetup = await invoke("needs_setup");
   els.confirmRow.style.display = needsSetup ? "" : "none";
   els.lockTitle.textContent = needsSetup ? "Create a master password" : "Unlock ClipVault";
@@ -260,12 +351,19 @@ async function init() {
   });
   els.search.addEventListener("input", renderAccounts);
   els.addBtn.addEventListener("click", () => openModal(null));
-  els.lockBtn.addEventListener("click", async () => {
+  els.settingsBtn.addEventListener("click", () => showMain("settings"));
+  els.backBtn.addEventListener("click", () => showMain("list"));
+  els.logoutBtn.addEventListener("click", async () => {
     await invoke("lock");
     await refresh();
   });
   els.saveBtn.addEventListener("click", saveAccount);
   els.cancelBtn.addEventListener("click", closeModal);
+  els.pwClose.addEventListener("click", closePwModal);
+  document.querySelectorAll('input[name="theme"]').forEach((r) => {
+    r.addEventListener("change", () => applyTheme(r.value));
+  });
+  els.btnSize.addEventListener("change", () => applyBtnSize(els.btnSize.value));
   els.ttlSave.addEventListener("click", async () => {
     const n = parseTtl(els.ttl.value);
     if (n === null) {

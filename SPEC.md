@@ -42,6 +42,11 @@ These instructions govern any AI agent (or human) editing this file:
 | W-23 | UI/ViewModel tests shall cover UI for a given state (locked screen, empty list, inline errors, toast) and user flows/lifecycle (unlock → search → copy → lock) against a mocked `invoke` bridge. | In progress | |
 | W-24 | Async behavior shall be tested: the clipboard auto-clear timer clears only unchanged content and TTL=0 disables clearing; unlock (Argon2 KDF) shall show a busy state and never block the UI. | In progress | No network requests exist, so request cancellation is N/A by design. |
 | W-25 | The UI shall be designed, not default: clear hierarchy, a consistent spacing scale, and explicit loading/empty/error states (busy unlock, wrong-password message, empty account list, toast feedback). | In progress | |
+| W-26 | Clipboard copy shall work reliably on Linux (Wayland and X11), trying `wl-copy`/`xclip`/`xsel` before arboard, and shall surface clipboard errors in the UI. | In progress | User reported copy not pasting on Arch; fallback chain added, needs desktop verification. |
+| W-27 | Each account row shall show "Copy Password" and "Copy Username", or "Copy Email" when the account's username contains '@'. | In progress | `copyLabelFor` in main.js + unit tests. |
+| W-28 | A settings screen shall let the user switch theme (light / dark / system) and button size, persisted across restarts. | In progress | localStorage-backed; system theme follows prefers-color-scheme. |
+| W-29 | Each account row shall have a "Show" button that reveals the password through the backend (never via list data), in a modal cleared on close. | In progress | `reveal_password` command + pw modal. |
+| W-30 | The header lock button shall be labeled "Log out". | In progress | |
 
 ## End-of-session update log
 
@@ -53,3 +58,4 @@ These instructions govern any AI agent (or human) editing this file:
 | 4 | 2026-12-01 | Fixed two desktop compile errors: added the required `src-tauri/icons/icon.png` (`generate_context!` panics without it) and explicit lifetimes on the `lock_vault` helper in `commands.rs` (E0106). No requirement changes. |
 | 5 | 2026-12-01 | Drafted W-17…W-25 as **Proposed** per the updated assignment (MVVM structure, layer separation, built-in tests with 70/20/10 split and required coverage areas, async/cancellation, designed UI). Presented to the user for review — no app-code changes until accepted. |
 | 6 | 2026-12-01 | User approved W-17…W-25. Restructured backend into MVVM layers (model.rs / data.rs / session.rs / view_model.rs, clipboard.rs service); added test suite: 34 Rust tests (16 model, 9 data, 6 session, 3 clipboard) verified passing in-sandbox via a scratch crate, 8 JS UI tests passing via `node --test`; UI busy/error/empty states per W-25. Only the thin Tauri glue (view_model.rs/main.rs) is unverified here — full `cargo test` to run on desktop. |
+| 7 | 2026-12-01 | User reported clipboard copy not pasting on Arch (Wayland) and requested UI changes. Added W-26…W-30: Linux clipboard fallback chain (wl-copy/xclip/xsel before arboard), Copy Password / Copy Username-or-Email labels, settings screen (light/dark/system theme + button size, persisted), per-account Show-password button, "Log out" label. JS tests now 11, all passing in-sandbox; Rust suite re-verified (34 passing). |
