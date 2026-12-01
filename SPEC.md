@@ -33,6 +33,15 @@ These instructions govern any AI agent (or human) editing this file:
 | W-14 | The app shall surface friendly errors (wrong master password, corrupted vault, duplicate name, missing account) without crashing or leaking secrets. | In progress | Errors returned as strings to the UI and shown in the lock screen / form / toast. |
 | W-15 | No secrets shall appear in logs, git history, README.md, SPEC.md, or LLM_PROCESS.md; vault files shall be gitignored. | In progress | `.gitignore` covers `*.enc`; docs use placeholders only. |
 | W-16 | The project shall maintain README.md (architecture), SPEC.md (this file), and LLM_PROCESS.md (AI session log). | In progress | All three exist; LLM_PROCESS.md is filled in per session. |
+| W-17 | The app shall follow MVVM: the webview frontend (`src/`) is the View, the Tauri commands + `AppState` are the ViewModel, and the domain entities/crypto/rules are the Model; the View shall contain no business logic. | Proposed | MVVM over MVC: the webview can only bind to exposed state, so commands expose state instead of handling UI events. |
+| W-18 | Concerns shall be separated into distinct, deliberately named layers — persistence (vault file I/O), cryptography (KDF + AES-256-GCM envelope), domain rules, ViewModel state, and UI; networking is out of scope by design (local-only app). | Proposed | Adapted from the assignment's "networking" layer: this app has no network by design. |
+| W-19 | The project shall ship a built-in test suite runnable via `cargo test` (Rust) and `node --test` (JS), and all tests shall pass on the submitted code. | Proposed | |
+| W-20 | Test effort shall be split ≈70% Model unit tests, ≈20% data/persistence layer, ≈10% UI/ViewModel. | Proposed | |
+| W-21 | Model tests shall cover calculations and rules (key derivation, clipboard-TTL clamping, duplicate-name and blank-password-on-edit rules, input validation) plus edge cases (empty vault, wrong master password, corrupted envelope, unicode names/passwords). | Proposed | |
+| W-22 | Data-layer tests shall cover parsing/mapping round-trips (vault JSON envelope, base64 salt/nonce/ciphertext fields), atomic write-then-rename, and first-run vault creation. | Proposed | |
+| W-23 | UI/ViewModel tests shall cover UI for a given state (locked screen, empty list, inline errors, toast) and user flows/lifecycle (unlock → search → copy → lock) against a mocked `invoke` bridge. | Proposed | |
+| W-24 | Async behavior shall be tested: the clipboard auto-clear timer clears only unchanged content and TTL=0 disables clearing; unlock (Argon2 KDF) shall show a busy state and never block the UI. | Proposed | No network requests exist, so request cancellation is N/A by design. |
+| W-25 | The UI shall be designed, not default: clear hierarchy, a consistent spacing scale, and explicit loading/empty/error states (busy unlock, wrong-password message, empty account list, toast feedback). | Proposed | |
 
 ## End-of-session update log
 
@@ -42,3 +51,4 @@ These instructions govern any AI agent (or human) editing this file:
 | 2 | 2026-12-01 | GitHub connected via the session's `github_app` connector; project delivered to `ChimerA1337/ClipVault` on branch `vibe/clipvault-scaffold-2461e3` with a draft PR. No requirement changes. |
 | 3 | 2026-12-01 | Fixed `tauri.conf.json` after a desktop run failed: in current Tauri v2 the `withGlobalTauri` option lives under `app`, not `build` (the schema rejects it under `build`). No requirement changes. |
 | 4 | 2026-12-01 | Fixed two desktop compile errors: added the required `src-tauri/icons/icon.png` (`generate_context!` panics without it) and explicit lifetimes on the `lock_vault` helper in `commands.rs` (E0106). No requirement changes. |
+| 5 | 2026-12-01 | Drafted W-17…W-25 as **Proposed** per the updated assignment (MVVM structure, layer separation, built-in tests with 70/20/10 split and required coverage areas, async/cancellation, designed UI). Presented to the user for review — no app-code changes until accepted. |

@@ -66,6 +66,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 5 — 2026-12-01 — updated assignment: requirements + plan before any changes
+
+- **Task given to the AI:** Restated lab assignment — write requirements first and present them for review before any work; use MVVM or MVC; built-in tests split 70% model / 20% data layer / 10% UI covering calculations & rules, parsing & mapping, state changes, edge cases, async & cancellation, UI-for-a-state, user flows & lifecycle; layered, readable code; designed UI. Also write a plan for the whole project.
+- **What the AI produced:** Drafted W-17…W-25 as Proposed in SPEC.md; chose MVVM (View = webview, ViewModel = commands/AppState, Model = vault domain; the assignment's "networking" layer is N/A for a local-only app, so the data layer = persistence/crypto); wrote a phased plan; pushed a docs-only commit to the PR branch.
+- **What I kept / changed:** Pending user review of W-17…W-25 — to be filled in after the user edits/approves.
+- **Observations:** The existing scaffold already separates concerns informally (vault/clipboard/commands/frontend); the refactor formalizes it into model/data/view_model modules and adds the test suite. Adaptation note: "async and cancellation" maps to the clipboard auto-clear timer and the blocking Argon2 unlock, since there are no network requests.
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>
