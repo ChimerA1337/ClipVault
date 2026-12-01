@@ -6,7 +6,7 @@
   <title>ClipVault</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body data-btn-size="md">
+<body>
   <section id="lock-screen">
     <h1 id="lock-title">Unlock ClipVault</h1>
     <p class="hint">Your vault is encrypted on disk. Enter the master password to open it.</p>
@@ -42,12 +42,15 @@
       <label class="radio"><input type="radio" name="theme" value="light" /> Light</label>
       <label class="radio"><input type="radio" name="theme" value="dark" /> Dark</label>
       <label class="radio"><input type="radio" name="theme" value="system" /> System</label>
-      <h3>Button size</h3>
-      <select id="btn-size">
-        <option value="sm">Small</option>
-        <option value="md">Medium</option>
-        <option value="lg">Large</option>
-      </select>
+      <h3>Font size</h3>
+      <div class="font-row">
+        <input id="font-size" type="number" min="10" max="42" step="1" />
+        <button id="font-save" class="primary">Apply</button>
+      </div>
+      <p class="hint">Range: 10–42 px. Scales all text and buttons.</p>
+      <h3>Window</h3>
+      <label class="radio"><input type="checkbox" id="always-on-top" /> Always on top (for a small detached window)</label>
+      <p class="hint">The window is freely resizable (down to a small panel) and can be fullscreened or half-screened with your window manager.</p>
     </div>
   </section>
 
@@ -56,7 +59,10 @@
       <h2 id="form-title">Add account</h2>
       <input id="f-name" type="text" placeholder="Name (e.g. GitHub)" />
       <input id="f-user" type="text" placeholder="Username / email" />
-      <input id="f-pass" type="password" placeholder="Password" autocomplete="new-password" />
+      <div class="pw-row">
+        <input id="f-pass" type="password" placeholder="Password" autocomplete="new-password" />
+        <button id="f-pass-toggle" type="button" title="Show password">👁</button>
+      </div>
       <input id="f-url" type="text" placeholder="URL (optional)" />
       <textarea id="f-notes" placeholder="Notes (optional)" rows="2"></textarea>
       <div class="modal-actions">

@@ -109,3 +109,12 @@ pub fn set_clipboard_ttl(state: State<AppState>, ttl_secs: u64) {
         s.clipboard_ttl = clamp_ttl(ttl_secs);
     }
 }
+
+#[tauri::command]
+pub fn set_always_on_top(app: tauri::AppHandle, on: bool) -> Result<(), String> {
+    use tauri::Manager;
+    let win = app
+        .get_webview_window("main")
+        .ok_or_else(|| "main window not found".to_string())?;
+    win.set_always_on_top(on).map_err(|e| e.to_string())
+}

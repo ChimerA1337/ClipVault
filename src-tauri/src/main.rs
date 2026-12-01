@@ -35,6 +35,7 @@ fn main() {
             view_model::copy_username,
             view_model::get_clipboard_ttl,
             view_model::set_clipboard_ttl,
+            view_model::set_always_on_top,
         ])
         .run(tauri::generate_context!())
         .expect("error while running ClipVault");

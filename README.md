@@ -55,11 +55,11 @@ assignment's "networking" concern maps to the data layer (persistence + crypto).
 | `src/index.html` | DOM skeleton: lock screen, account list, settings screen, add/edit + show-password modals, toast. |
 | `src/main.js` | View logic as an ES module. Pure, exported helpers (`filterAccounts`, `screenFor`, `parseTtl`, `copyToastMessage`, `buildEntry`) are unit-tested; DOM wiring lives in `init()`, which only runs inside the Tauri webview. |
 | `src/main.test.mjs` | UI/ViewModel tests (`node --test`): state→screen mapping, search filtering, TTL parsing, toast text, form→entry mapping. |
-| `src/styles.css` | Dark theme on a consistent spacing scale (`--space-1…5`), designed loading (disabled/busy unlock button), empty and error states, toast. |
+| `src/styles.css` | Themes (dark default, light, system via `prefers-color-scheme`), em-based scaling driven by the `--fs` font-size setting, spacing scale, busy/empty/error states, toast, responsive wrapping layout. |
 | `src/package.json` | Marks `src/` as ES modules so Node can run the tests; no dependencies. |
 | `src-tauri/Cargo.toml` | Rust dependencies; release profile tuned for a small binary (`opt-level = "z"`, LTO, strip). |
 | `src-tauri/build.rs` | Runs `tauri-build`. |
-| `src-tauri/tauri.conf.json` | App metadata, window size, `frontendDist: ../src`, `app.withGlobalTauri: true` (exposes `window.__TAURI__`). |
+| `src-tauri/tauri.conf.json` | App metadata, window size (resizable, min 280×360 so it can be a small detached panel), `frontendDist: ../src`, `app.withGlobalTauri: true` (exposes `window.__TAURI__`). |
 | `src-tauri/capabilities/default.json` | Tauri v2 capability granting the main window `core:default`. |
 | `src-tauri/icons/icon.png` | Default icon — required by `tauri::generate_context!()`. |
 | `src-tauri/src/main.rs` | Entry point; wires the layers (creates `VaultStore` path, `AppState`, registers commands). |

@@ -1,5 +1,6 @@
 :root {
   color-scheme: dark;
+  --fs: 28px;
   --bg: #14171c;
   --panel: #1d2129;
   --border: #2c313c;
@@ -7,12 +8,12 @@
   --muted: #9aa3b2;
   --accent: #4f8cff;
   --danger: #e5534b;
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 24px;
-  --radius: 8px;
+  --space-1: 0.25em;
+  --space-2: 0.5em;
+  --space-3: 0.75em;
+  --space-4: 1em;
+  --space-5: 1.5em;
+  --radius: 0.5em;
 }
 
 :root[data-theme="light"] {
@@ -41,7 +42,7 @@
 
 body {
   margin: 0;
-  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: var(--fs)/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
   background: var(--bg);
   color: var(--text);
 }
@@ -54,8 +55,9 @@ button {
   background: var(--panel);
   color: var(--text);
   border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 6px 10px;
+  border-radius: 0.4em;
+  padding: 0.4em 0.7em;
+  font-size: 0.85em;
   cursor: pointer;
 }
 
@@ -79,16 +81,6 @@ button.danger:hover:not(:disabled) {
   color: var(--danger);
 }
 
-body[data-btn-size="sm"] button {
-  padding: 3px 7px;
-  font-size: 12px;
-}
-
-body[data-btn-size="lg"] button {
-  padding: 10px 16px;
-  font-size: 15px;
-}
-
 input,
 textarea,
 select {
@@ -96,10 +88,11 @@ select {
   background: var(--panel);
   color: var(--text);
   border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: var(--space-2) 10px;
+  border-radius: 0.4em;
+  padding: 0.5em 0.7em;
   margin: var(--space-1) 0;
   font: inherit;
+  font-size: 0.85em;
 }
 
 input:focus,
@@ -113,29 +106,30 @@ select:focus {
   color: var(--danger);
   min-height: 1.2em;
   margin: var(--space-2) 0 0;
-  font-size: 13px;
+  font-size: 0.8em;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 0.75em;
+  margin: var(--space-1) 0;
 }
 
 #lock-screen {
-  max-width: 320px;
+  max-width: 22em;
   margin: 15vh auto 0;
   padding: 0 var(--space-4);
 }
 
 #lock-screen h1 {
-  font-size: 20px;
+  font-size: 1.35em;
   margin-bottom: var(--space-1);
-}
-
-#lock-screen .hint {
-  color: var(--muted);
-  margin-top: 0;
 }
 
 #unlock-btn {
   width: 100%;
-  margin-top: 10px;
-  padding: 9px;
+  margin-top: 0.7em;
+  padding: 0.6em;
 }
 
 #main-screen,
@@ -150,28 +144,31 @@ select:focus {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: 10px;
+  padding: 0.7em;
   border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
 }
 
 #main-screen header #search {
   flex: 1;
+  min-width: 8em;
   margin: 0;
 }
 
 #settings-screen header.sub h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: 1.1em;
 }
 
 .settings-body {
   padding: var(--space-4);
-  max-width: 320px;
+  max-width: 24em;
+  overflow-y: auto;
 }
 
 .settings-body h3 {
   margin: var(--space-4) 0 var(--space-2);
-  font-size: 13px;
+  font-size: 0.8em;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--muted);
@@ -187,6 +184,7 @@ select:focus {
   gap: var(--space-2);
   padding: var(--space-1) 0;
   cursor: pointer;
+  font-size: 0.9em;
 }
 
 .settings-body .radio input {
@@ -194,10 +192,21 @@ select:focus {
   margin: 0;
 }
 
+.font-row {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.font-row input {
+  width: 6em;
+  margin: 0;
+}
+
 #account-list {
   list-style: none;
   margin: 0;
-  padding: var(--space-2) 10px;
+  padding: var(--space-2) 0.7em;
   overflow-y: auto;
   flex: 1;
 }
@@ -206,6 +215,7 @@ select:focus {
   color: var(--muted);
   text-align: center;
   padding: var(--space-5) 0;
+  font-size: 0.9em;
 }
 
 .account {
@@ -213,7 +223,7 @@ select:focus {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  padding: var(--space-2) 10px;
+  padding: var(--space-2) 0.7em;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   margin-bottom: var(--space-2);
@@ -226,11 +236,11 @@ select:focus {
 
 .account .username {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 0.8em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 180px;
+  max-width: 12em;
 }
 
 .account .actions {
@@ -239,27 +249,88 @@ select:focus {
   flex-shrink: 0;
   flex-wrap: wrap;
   justify-content: flex-end;
+  align-items: center;
 }
 
-.account .actions button {
-  padding: var(--space-1) var(--space-2);
-  font-size: 12px;
+.account .actions button,
+.account .actions summary {
+  padding: 0.3em 0.55em;
+  font-size: 0.75em;
+}
+
+.menu {
+  position: relative;
+}
+
+.menu summary {
+  list-style: none;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 0.4em;
+  cursor: pointer;
+  user-select: none;
+}
+
+.menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.menu summary:hover {
+  border-color: var(--accent);
+}
+
+.menu button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: none;
+  border-radius: 0;
+  background: var(--panel);
+}
+
+.menu button:first-of-type {
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 0.4em 0.4em;
+}
+
+.menu[open] {
+  position: relative;
+}
+
+.menu[open] button {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.menu[open] button:first-of-type {
+  top: 100%;
+}
+
+.menu[open] button:last-of-type {
+  top: calc(100% + 2.2em);
+  border-radius: 0 0 0.4em 0.4em;
+  border-bottom: 1px solid var(--border);
 }
 
 #main-screen footer {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: 10px;
+  padding: 0.7em;
   border-top: 1px solid var(--border);
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8em;
+  flex-wrap: wrap;
 }
 
 #main-screen footer input {
-  width: 64px;
+  width: 4.5em;
   margin: 0;
-  padding: var(--space-1) 6px;
+  padding: 0.3em 0.4em;
 }
 
 #modal,
@@ -275,25 +346,42 @@ select:focus {
 .modal-card {
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 0.6em;
   padding: var(--space-4);
-  width: 320px;
-  max-width: 90vw;
+  width: 22em;
+  max-width: 92vw;
+  max-height: 90vh;
+  overflow-y: auto;
 }
 
 .modal-card h2 {
   margin: 0 0 var(--space-2);
-  font-size: 16px;
+  font-size: 1.1em;
+}
+
+.pw-row {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.pw-row input {
+  flex: 1;
+  margin: var(--space-1) 0;
+}
+
+.pw-row button {
+  flex-shrink: 0;
 }
 
 .pw-value {
   display: block;
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: var(--space-2) 10px;
+  border-radius: 0.4em;
+  padding: var(--space-2) 0.7em;
   margin: var(--space-2) 0;
-  font-size: 13px;
+  font-size: 0.85em;
   word-break: break-all;
   user-select: all;
 }
@@ -306,13 +394,14 @@ select:focus {
 
 #toast {
   position: fixed;
-  bottom: 18px;
+  bottom: 1.2em;
   left: 50%;
-  transform: translateX(-50%) translateY(8px);
+  transform: translateX(-50%) translateY(0.5em);
   background: var(--panel);
   border: 1px solid var(--accent);
   border-radius: var(--radius);
-  padding: var(--space-2) 14px;
+  padding: var(--space-2) 1em;
+  font-size: 0.8em;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.15s ease, transform 0.15s ease;

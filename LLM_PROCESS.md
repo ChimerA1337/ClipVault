@@ -93,6 +93,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 8 — 2026-12-01 — clipboard still failing on i3/X11 + UI adjustments (W-31…W-33)
+
+- **Task given to the AI:** User on X11/i3 says copy still doesn't paste; asked what a toast is. Requests: (1) move Show-password into the Edit menu as a dropdown option next to the password field, no standalone Show button; (2) replace the 3-option button size with a font-size input (user suggested 12–42, adjustable); double current font size; (3) responsive design — small detached window like Steam friends, fullscreen/half-screen support.
+- **What the AI produced:** Edit ▾ dropdown per row (Edit account / Show password) + 👁 eye toggle in the edit form's password row; settings now has a font-size input (range 10–42 px, default 28 = 2× the old 14 px) driving a `--fs` CSS variable with em-based scaling of all text/buttons/padding; window min size 280×360, resizable, new `set_always_on_top` command + "Always on top" checkbox (persisted); copy errors now also go to `console.error`. Chose 10–42 range and em-scaling so one setting scales everything.
+- **What I kept / changed:** Implemented all three as asked; picked default 28 px (exactly double) per the request.
+- **Observations:** For the clipboard bug, gave concrete X11 diagnostics (toast text after click, `command -v xclip`, `xclip -selection clipboard -o` right after copying, ensure dev server rebuilt after pull) — sandbox is headless so it can't reproduce. Helped: 12/12 JS tests pass incl. new parseFontSize; Rust unchanged this round (34 passing). Fell short: still can't verify actual clipboard ownership headless; if xclip path works the toast confirms success, otherwise the toast names the failing tool.
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>

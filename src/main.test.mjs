@@ -4,11 +4,14 @@ import {
   filterAccounts,
   screenFor,
   parseTtl,
+  parseFontSize,
   copyToastMessage,
   buildEntry,
   copyLabelFor,
   resolveTheme,
-  buttonSizeClass,
+  MIN_FONT_SIZE,
+  MAX_FONT_SIZE,
+  DEFAULT_FONT_SIZE,
   MAX_TTL,
 } from "./main.js";
 
@@ -56,6 +59,16 @@ test("parseTtl accepts the valid range and rejects invalid input", () => {
   assert.equal(parseTtl(""), null);
 });
 
+test("parseFontSize accepts the allowed range and rejects invalid input", () => {
+  assert.equal(parseFontSize(String(DEFAULT_FONT_SIZE)), DEFAULT_FONT_SIZE);
+  assert.equal(parseFontSize(String(MIN_FONT_SIZE)), MIN_FONT_SIZE);
+  assert.equal(parseFontSize(String(MAX_FONT_SIZE)), MAX_FONT_SIZE);
+  assert.equal(parseFontSize(String(MIN_FONT_SIZE - 1)), null);
+  assert.equal(parseFontSize(String(MAX_FONT_SIZE + 1)), null);
+  assert.equal(parseFontSize("abc"), null);
+  assert.equal(parseFontSize(""), null);
+});
+
 test("copyToastMessage names the copied field and the ttl", () => {
   assert.equal(
     copyToastMessage("copy_password", 30),
@@ -94,12 +107,4 @@ test("resolveTheme maps choices, with system following the OS preference", () =>
   assert.equal(resolveTheme("system", true), "dark");
   assert.equal(resolveTheme("system", false), "light");
   assert.equal(resolveTheme("bogus", false), "dark");
-});
-
-test("buttonSizeClass accepts sm/md/lg and defaults to md", () => {
-  assert.equal(buttonSizeClass("sm"), "sm");
-  assert.equal(buttonSizeClass("md"), "md");
-  assert.equal(buttonSizeClass("lg"), "lg");
-  assert.equal(buttonSizeClass("xxl"), "md");
-  assert.equal(buttonSizeClass(undefined), "md");
 });

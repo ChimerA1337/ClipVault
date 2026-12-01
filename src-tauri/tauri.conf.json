@@ -14,9 +14,10 @@
         "title": "ClipVault",
         "width": 440,
         "height": 680,
-        "minWidth": 360,
-        "minHeight": 480,
-        "resizable": true
+        "minWidth": 280,
+        "minHeight": 360,
+        "resizable": true,
+        "fullscreen": false
       }
     ],
     "security": {

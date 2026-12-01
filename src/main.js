@@ -1,8 +1,12 @@
 const invoke = (...args) => window.__TAURI__.core.invoke(...args);
 
 export const MAX_TTL = 3600;
+export const MIN_FONT_SIZE = 10;
+export const MAX_FONT_SIZE = 42;
+export const DEFAULT_FONT_SIZE = 28;
 export const THEME_KEY = "clipvault.theme";
-export const BTN_SIZE_KEY = "clipvault.btnSize";
+export const FONT_SIZE_KEY = "clipvault.fontSize";
+export const AOT_KEY = "clipvault.alwaysOnTop";
 
 export function filterAccounts(accounts, query) {
   const q = query.trim().toLowerCase();
@@ -23,6 +27,14 @@ export function parseTtl(value) {
   if (s === "") return null;
   const n = Number(s);
   if (!Number.isFinite(n) || n < 0 || n > MAX_TTL) return null;
+  return Math.round(n);
+}
+
+export function parseFontSize(value) {
+  const s = String(value).trim();
+  if (s === "") return null;
+  const n = Number(s);
+  if (!Number.isFinite(n) || n < MIN_FONT_SIZE || n > MAX_FONT_SIZE) return null;
   return Math.round(n);
 }
 
@@ -50,11 +62,6 @@ export function resolveTheme(choice, prefersDark) {
   return choice === "light" || choice === "dark" ? choice : "dark";
 }
 
-export function buttonSizeClass(size) {
-  if (size === "sm" || size === "md" || size === "lg") return size;
-  return "md";
-}
-
 async function init() {
   const $ = (id) => document.getElementById(id);
   const els = {
@@ -73,7 +80,9 @@ async function init() {
     settingsBtn: $("settings-btn"),
     logoutBtn: $("logout-btn"),
     backBtn: $("back-btn"),
-    btnSize: $("btn-size"),
+    fontSize: $("font-size"),
+    fontSave: $("font-save"),
+    aot: $("always-on-top"),
     ttl: $("ttl"),
     ttlSave: $("ttl-save"),
     modal: $("modal"),
@@ -81,6 +90,7 @@ async function init() {
     fName: $("f-name"),
     fUser: $("f-user"),
     fPass: $("f-pass"),
+    fPassToggle: $("f-pass-toggle"),
     fUrl: $("f-url"),
     fNotes: $("f-notes"),
     saveBtn: $("save-btn"),
@@ -140,28 +150,29 @@ async function init() {
     } catch {}
   }
 
-  function applyBtnSize(size) {
-    document.body.dataset.btnSize = buttonSizeClass(size);
+  function applyFontSize(px) {
+    document.documentElement.style.setProperty("--fs", `${px}px`);
     try {
-      localStorage.setItem(BTN_SIZE_KEY, size);
+      localStorage.setItem(FONT_SIZE_KEY, String(px));
     } catch {}
   }
 
   function loadSettings() {
     let theme = "system";
-    let size = "md";
+    let fontSize = DEFAULT_FONT_SIZE;
+    let aot = false;
     try {
       theme = localStorage.getItem(THEME_KEY) || "system";
-      size = localStorage.getItem(BTN_SIZE_KEY) || "md";
+      fontSize = parseFontSize(localStorage.getItem(FONT_SIZE_KEY)) ?? DEFAULT_FONT_SIZE;
+      aot = localStorage.getItem(AOT_KEY) === "1";
     } catch {}
     applyTheme(theme);
-    applyBtnSize(size);
-    document
-      .querySelectorAll('input[name="theme"]')
-      .forEach((r) => {
-        r.checked = r.value === theme;
-      });
-    els.btnSize.value = buttonSizeClass(size);
+    applyFontSize(fontSize);
+    document.querySelectorAll('input[name="theme"]').forEach((r) => {
+      r.checked = r.value === theme;
+    });
+    els.fontSize.value = fontSize;
+    els.aot.checked = aot;
   }
 
   function makeBtn(label, cls, onClick) {
@@ -170,6 +181,17 @@ async function init() {
     if (cls) b.className = cls;
     b.addEventListener("click", onClick);
     return b;
+  }
+
+  function makeEditMenu(account) {
+    const menu = document.createElement("details");
+    menu.className = "menu";
+    const summary = document.createElement("summary");
+    summary.textContent = "Edit ▾";
+    menu.appendChild(summary);
+    menu.appendChild(makeBtn("Edit account", "", () => openModal(account)));
+    menu.appendChild(makeBtn("Show password", "", () => showPassword(account.name)));
+    return menu;
   }
 
   function renderAccounts() {
@@ -208,8 +230,7 @@ async function init() {
       actions.appendChild(
         makeBtn(copyLabelFor(a), "", () => copySecret("copy_username", a.name))
       );
-      actions.appendChild(makeBtn("Show", "", () => showPassword(a.name)));
-      actions.appendChild(makeBtn("Edit", "", () => openModal(a)));
+      actions.appendChild(makeEditMenu(a));
       actions.appendChild(makeBtn("Delete", "danger", () => removeAccount(a.name)));
 
       li.appendChild(info);
@@ -223,6 +244,7 @@ async function init() {
       const ttl = await invoke(cmd, { name });
       toast(copyToastMessage(cmd, ttl));
     } catch (e) {
+      console.error("copy failed:", e);
       toast(String(e));
     }
   }
@@ -261,6 +283,8 @@ async function init() {
     els.fUser.value = account ? account.username : "";
     els.fUrl.value = account ? account.url : "";
     els.fPass.value = "";
+    els.fPass.type = "password";
+    els.fPassToggle.textContent = "👁";
     els.fPass.placeholder = account ? "Leave blank to keep current password" : "Password";
     els.fNotes.value = "";
     els.formError.textContent = "";
@@ -342,6 +366,12 @@ async function init() {
   els.lockTitle.textContent = needsSetup ? "Create a master password" : "Unlock ClipVault";
   els.ttl.value = await invoke("get_clipboard_ttl");
 
+  try {
+    if (els.aot.checked) await invoke("set_always_on_top", { on: true });
+  } catch (e) {
+    console.error("always-on-top failed:", e);
+  }
+
   els.unlockBtn.addEventListener("click", unlock);
   els.master.addEventListener("keydown", (e) => {
     if (e.key === "Enter") unlock();
@@ -360,10 +390,33 @@ async function init() {
   els.saveBtn.addEventListener("click", saveAccount);
   els.cancelBtn.addEventListener("click", closeModal);
   els.pwClose.addEventListener("click", closePwModal);
+  els.fPassToggle.addEventListener("click", () => {
+    const show = els.fPass.type === "password";
+    els.fPass.type = show ? "text" : "password";
+    els.fPassToggle.textContent = show ? "🙈" : "👁";
+  });
   document.querySelectorAll('input[name="theme"]').forEach((r) => {
     r.addEventListener("change", () => applyTheme(r.value));
   });
-  els.btnSize.addEventListener("change", () => applyBtnSize(els.btnSize.value));
+  els.fontSave.addEventListener("click", () => {
+    const n = parseFontSize(els.fontSize.value);
+    if (n === null) {
+      toast(`Font size must be between ${MIN_FONT_SIZE} and ${MAX_FONT_SIZE} px`);
+      return;
+    }
+    applyFontSize(n);
+    toast(`Font size set to ${n}px`);
+  });
+  els.aot.addEventListener("change", async () => {
+    try {
+      localStorage.setItem(AOT_KEY, els.aot.checked ? "1" : "0");
+    } catch {}
+    try {
+      await invoke("set_always_on_top", { on: els.aot.checked });
+    } catch (e) {
+      toast(String(e));
+    }
+  });
   els.ttlSave.addEventListener("click", async () => {
     const n = parseTtl(els.ttl.value);
     if (n === null) {
