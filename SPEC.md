@@ -40,3 +40,4 @@ These instructions govern any AI agent (or human) editing this file:
 |---------|------------|---------|
 | 1 | 2026-12-01 | Initial SPEC created with W-01…W-16 after stack decision (Tauri v2 chosen over Python/Tkinter). Most items marked "In progress" because the scaffold was written but could not be compiled inside the sandbox (no system webkit/GTK libs); verification on a real desktop is the next step. |
 | 2 | 2026-12-01 | GitHub connected via the session's `github_app` connector; project delivered to `ChimerA1337/ClipVault` on branch `vibe/clipvault-scaffold-2461e3` with a draft PR. No requirement changes. |
+| 3 | 2026-12-01 | Fixed `tauri.conf.json` after a desktop run failed: in current Tauri v2 the `withGlobalTauri` option lives under `app`, not `build` (the schema rejects it under `build`). No requirement changes. |

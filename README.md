@@ -45,7 +45,7 @@ frontend. Secrets live in an encrypted vault file on disk — never in plaintext
 | `src/styles.css` | Dark, compact styling. No framework. |
 | `src-tauri/Cargo.toml` | Rust dependencies; release profile tuned for a small binary (`opt-level = "z"`, LTO, strip). |
 | `src-tauri/build.rs` | Runs `tauri-build` (codegen for the config/context). |
-| `src-tauri/tauri.conf.json` | App metadata, window size, `frontendDist: ../src`, `withGlobalTauri` so the frontend can use `window.__TAURI__`. |
+| `src-tauri/tauri.conf.json` | App metadata, window size, `frontendDist: ../src`, and `app.withGlobalTauri: true` so the frontend can use `window.__TAURI__.core.invoke`. |
 | `src-tauri/capabilities/default.json` | Tauri v2 permission capability granting the main window `core:default`. |
 | `src-tauri/src/main.rs` | Entry point. Creates the vault path in the OS app-data dir, wraps `VaultState` in a `Mutex` inside `AppState`, registers all commands. |
 | `src-tauri/src/commands.rs` | Tauri command handlers. Thin layer: lock the state, delegate to `vault`/`clipboard`, map errors to strings. |

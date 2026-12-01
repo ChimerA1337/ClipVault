@@ -48,6 +48,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 3 — 2026-12-01 — fix `tauri.conf.json` schema error from desktop run
+
+- **Task given to the AI:** User ran `cargo tauri dev` (cargo-tauri 2.11.5 on Arch) and got `Error "tauri.conf.json" error on build: Additional properties are not allowed ('withGlobalTauri' was unexpected)`.
+- **What the AI produced:** Root cause — in Tauri v2 the option moved from `build.withGlobalTauri` to `app.withGlobalTauri` (verified against the live schema at schema.tauri.app/config/2 and the v2 migration guide). Fixed the config, updated README, pushed the fix to `vibe/clipvault-scaffold-2461e3` (PR #1 updates automatically).
+- **What I kept / changed:** Kept `window.__TAURI__.core.invoke` in `main.js` by enabling `app.withGlobalTauri: true`, rather than switching to the `@tauri-apps/api` npm import — this preserves the zero-build-step, no-node frontend.
+- **Observations:** The original config used the v1-style location and was never validated against a real CLI in the sandbox, so the error only surfaced on the user's machine — the "first real check on a desktop" caveat paid off. The fix was a one-line move; no Rust/JS changes needed.
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>
