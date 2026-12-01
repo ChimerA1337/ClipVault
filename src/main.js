@@ -1,208 +1,251 @@
-const { invoke } = window.__TAURI__.core;
+const invoke = (...args) => window.__TAURI__.core.invoke(...args);
 
-const $ = (id) => document.getElementById(id);
+export const MAX_TTL = 3600;
 
-const els = {
-  lockScreen: $("lock-screen"),
-  mainScreen: $("main-screen"),
-  lockTitle: $("lock-title"),
-  master: $("master-password"),
-  confirmRow: $("confirm-row"),
-  confirm: $("master-confirm"),
-  unlockBtn: $("unlock-btn"),
-  lockError: $("lock-error"),
-  search: $("search"),
-  list: $("account-list"),
-  addBtn: $("add-btn"),
-  lockBtn: $("lock-btn"),
-  ttl: $("ttl"),
-  ttlSave: $("ttl-save"),
-  modal: $("modal"),
-  formTitle: $("form-title"),
-  fName: $("f-name"),
-  fUser: $("f-user"),
-  fPass: $("f-pass"),
-  fUrl: $("f-url"),
-  fNotes: $("f-notes"),
-  saveBtn: $("save-btn"),
-  cancelBtn: $("cancel-btn"),
-  formError: $("form-error"),
-  toast: $("toast"),
-};
-
-let accounts = [];
-let editing = null;
-let toastTimer = null;
-
-function toast(msg, ms = 2600) {
-  els.toast.textContent = msg;
-  els.toast.classList.add("show");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => els.toast.classList.remove("show"), ms);
-}
-
-function showScreen(unlocked) {
-  els.lockScreen.classList.toggle("hidden", unlocked);
-  els.mainScreen.classList.toggle("hidden", !unlocked);
-}
-
-function makeBtn(label, cls, onClick) {
-  const b = document.createElement("button");
-  b.textContent = label;
-  if (cls) b.className = cls;
-  b.addEventListener("click", onClick);
-  return b;
-}
-
-function renderAccounts() {
-  const q = els.search.value.trim().toLowerCase();
-  els.list.textContent = "";
-  const filtered = accounts.filter(
+export function filterAccounts(accounts, query) {
+  const q = query.trim().toLowerCase();
+  if (!q) return accounts;
+  return accounts.filter(
     (a) =>
-      !q ||
       a.name.toLowerCase().includes(q) ||
       a.username.toLowerCase().includes(q)
   );
-  if (filtered.length === 0) {
-    const li = document.createElement("li");
-    li.className = "empty";
-    li.textContent =
-      accounts.length === 0 ? "No accounts yet. Click + to add one." : "No matches.";
-    els.list.appendChild(li);
-    return;
-  }
-  for (const a of filtered) {
-    const li = document.createElement("li");
-    li.className = "account";
-
-    const info = document.createElement("div");
-    info.className = "info";
-    const name = document.createElement("div");
-    name.className = "name";
-    name.textContent = a.name;
-    const user = document.createElement("div");
-    user.className = "username";
-    user.textContent = a.username + (a.url ? "  ·  " + a.url : "");
-    info.appendChild(name);
-    info.appendChild(user);
-
-    const actions = document.createElement("div");
-    actions.className = "actions";
-    actions.appendChild(
-      makeBtn("Copy PW", "primary", () => copySecret("copy_password", a.name))
-    );
-    actions.appendChild(
-      makeBtn("Copy user", "", () => copySecret("copy_username", a.name))
-    );
-    actions.appendChild(makeBtn("Edit", "", () => openModal(a)));
-    actions.appendChild(makeBtn("Delete", "danger", () => removeAccount(a.name)));
-
-    li.appendChild(info);
-    li.appendChild(actions);
-    els.list.appendChild(li);
-  }
 }
 
-async function copySecret(cmd, name) {
-  try {
-    const ttl = await invoke(cmd, { name });
-    const what = cmd === "copy_password" ? "password" : "username";
-    toast(`Copied ${what} — clipboard clears in ${ttl}s`);
-  } catch (e) {
-    toast(String(e));
-  }
+export function screenFor(unlocked) {
+  return unlocked ? "main" : "lock";
 }
 
-async function removeAccount(name) {
-  if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
-  try {
-    await invoke("delete_account", { name });
-    toast(`Deleted ${name}`);
-    await refresh();
-  } catch (e) {
-    toast(String(e));
-  }
+export function parseTtl(value) {
+  const s = String(value).trim();
+  if (s === "") return null;
+  const n = Number(s);
+  if (!Number.isFinite(n) || n < 0 || n > MAX_TTL) return null;
+  return Math.round(n);
 }
 
-function openModal(account) {
-  editing = account ? account.name : null;
-  els.formTitle.textContent = account ? "Edit account" : "Add account";
-  els.fName.value = account ? account.name : "";
-  els.fUser.value = account ? account.username : "";
-  els.fUrl.value = account ? account.url : "";
-  els.fPass.value = "";
-  els.fPass.placeholder = account ? "Leave blank to keep current password" : "Password";
-  els.fNotes.value = "";
-  els.formError.textContent = "";
-  els.modal.classList.remove("hidden");
-  els.fName.focus();
+export function copyToastMessage(cmd, ttl) {
+  const what = cmd === "copy_password" ? "password" : "username";
+  return `Copied ${what} — clipboard clears in ${ttl}s`;
 }
 
-function closeModal() {
-  els.modal.classList.add("hidden");
-  els.formError.textContent = "";
-}
-
-async function saveAccount() {
-  els.formError.textContent = "";
-  const entry = {
-    name: els.fName.value.trim(),
-    username: els.fUser.value.trim(),
-    password: els.fPass.value,
-    url: els.fUrl.value.trim(),
-    notes: els.fNotes.value.trim(),
+export function buildEntry(form) {
+  return {
+    name: form.name.trim(),
+    username: form.username.trim(),
+    password: form.password,
+    url: form.url.trim(),
+    notes: form.notes.trim(),
   };
-  if (!entry.name) {
-    els.formError.textContent = "Name is required.";
-    return;
-  }
-  try {
-    if (editing) {
-      await invoke("update_account", { oldName: editing, entry });
-    } else {
-      await invoke("add_account", { entry });
-    }
-    closeModal();
-    await refresh();
-    toast(editing ? "Account updated" : "Account added");
-  } catch (e) {
-    els.formError.textContent = String(e);
-  }
-}
-
-async function unlock() {
-  els.lockError.textContent = "";
-  const master = els.master.value;
-  if (!master) {
-    els.lockError.textContent = "Enter the master password.";
-    return;
-  }
-  const setup = els.confirmRow.style.display !== "none";
-  if (setup && master !== els.confirm.value) {
-    els.lockError.textContent = "Passwords do not match.";
-    return;
-  }
-  try {
-    await invoke("unlock", { master });
-    els.master.value = "";
-    els.confirm.value = "";
-    await refresh();
-  } catch (e) {
-    els.lockError.textContent = String(e);
-  }
-}
-
-async function refresh() {
-  const unlocked = await invoke("is_unlocked");
-  showScreen(unlocked);
-  if (unlocked) {
-    accounts = await invoke("list_accounts");
-    accounts.sort((a, b) => a.name.localeCompare(b.name));
-    renderAccounts();
-  }
 }
 
 async function init() {
+  const $ = (id) => document.getElementById(id);
+  const els = {
+    lockScreen: $("lock-screen"),
+    mainScreen: $("main-screen"),
+    lockTitle: $("lock-title"),
+    master: $("master-password"),
+    confirmRow: $("confirm-row"),
+    confirm: $("master-confirm"),
+    unlockBtn: $("unlock-btn"),
+    lockError: $("lock-error"),
+    search: $("search"),
+    list: $("account-list"),
+    addBtn: $("add-btn"),
+    lockBtn: $("lock-btn"),
+    ttl: $("ttl"),
+    ttlSave: $("ttl-save"),
+    modal: $("modal"),
+    formTitle: $("form-title"),
+    fName: $("f-name"),
+    fUser: $("f-user"),
+    fPass: $("f-pass"),
+    fUrl: $("f-url"),
+    fNotes: $("f-notes"),
+    saveBtn: $("save-btn"),
+    cancelBtn: $("cancel-btn"),
+    formError: $("form-error"),
+    toast: $("toast"),
+  };
+
+  let accounts = [];
+  let editing = null;
+  let toastTimer = null;
+
+  function toast(msg, ms = 2600) {
+    els.toast.textContent = msg;
+    els.toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => els.toast.classList.remove("show"), ms);
+  }
+
+  function showScreen(unlocked) {
+    els.lockScreen.classList.toggle("hidden", unlocked);
+    els.mainScreen.classList.toggle("hidden", !unlocked);
+  }
+
+  function setBusy(busy) {
+    els.unlockBtn.disabled = busy;
+    els.unlockBtn.textContent = busy ? "Unlocking…" : "Unlock";
+    els.master.disabled = busy;
+    els.confirm.disabled = busy;
+  }
+
+  function makeBtn(label, cls, onClick) {
+    const b = document.createElement("button");
+    b.textContent = label;
+    if (cls) b.className = cls;
+    b.addEventListener("click", onClick);
+    return b;
+  }
+
+  function renderAccounts() {
+    const filtered = filterAccounts(accounts, els.search.value);
+    els.list.textContent = "";
+    if (filtered.length === 0) {
+      const li = document.createElement("li");
+      li.className = "empty";
+      li.textContent =
+        accounts.length === 0
+          ? "No accounts yet. Click + to add one."
+          : "No matches.";
+      els.list.appendChild(li);
+      return;
+    }
+    for (const a of filtered) {
+      const li = document.createElement("li");
+      li.className = "account";
+
+      const info = document.createElement("div");
+      info.className = "info";
+      const name = document.createElement("div");
+      name.className = "name";
+      name.textContent = a.name;
+      const user = document.createElement("div");
+      user.className = "username";
+      user.textContent = a.username + (a.url ? "  ·  " + a.url : "");
+      info.appendChild(name);
+      info.appendChild(user);
+
+      const actions = document.createElement("div");
+      actions.className = "actions";
+      actions.appendChild(
+        makeBtn("Copy PW", "primary", () => copySecret("copy_password", a.name))
+      );
+      actions.appendChild(
+        makeBtn("Copy user", "", () => copySecret("copy_username", a.name))
+      );
+      actions.appendChild(makeBtn("Edit", "", () => openModal(a)));
+      actions.appendChild(makeBtn("Delete", "danger", () => removeAccount(a.name)));
+
+      li.appendChild(info);
+      li.appendChild(actions);
+      els.list.appendChild(li);
+    }
+  }
+
+  async function copySecret(cmd, name) {
+    try {
+      const ttl = await invoke(cmd, { name });
+      toast(copyToastMessage(cmd, ttl));
+    } catch (e) {
+      toast(String(e));
+    }
+  }
+
+  async function removeAccount(name) {
+    if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
+    try {
+      await invoke("delete_account", { name });
+      toast(`Deleted ${name}`);
+      await refresh();
+    } catch (e) {
+      toast(String(e));
+    }
+  }
+
+  function openModal(account) {
+    editing = account ? account.name : null;
+    els.formTitle.textContent = account ? "Edit account" : "Add account";
+    els.fName.value = account ? account.name : "";
+    els.fUser.value = account ? account.username : "";
+    els.fUrl.value = account ? account.url : "";
+    els.fPass.value = "";
+    els.fPass.placeholder = account ? "Leave blank to keep current password" : "Password";
+    els.fNotes.value = "";
+    els.formError.textContent = "";
+    els.modal.classList.remove("hidden");
+    els.fName.focus();
+  }
+
+  function closeModal() {
+    els.modal.classList.add("hidden");
+    els.formError.textContent = "";
+  }
+
+  async function saveAccount() {
+    els.formError.textContent = "";
+    const entry = buildEntry({
+      name: els.fName.value,
+      username: els.fUser.value,
+      password: els.fPass.value,
+      url: els.fUrl.value,
+      notes: els.fNotes.value,
+    });
+    if (!entry.name) {
+      els.formError.textContent = "Name is required.";
+      return;
+    }
+    try {
+      if (editing) {
+        await invoke("update_account", { oldName: editing, entry });
+      } else {
+        await invoke("add_account", { entry });
+      }
+      closeModal();
+      await refresh();
+      toast(editing ? "Account updated" : "Account added");
+    } catch (e) {
+      els.formError.textContent = String(e);
+    }
+  }
+
+  async function unlock() {
+    els.lockError.textContent = "";
+    const master = els.master.value;
+    if (!master) {
+      els.lockError.textContent = "Enter the master password.";
+      return;
+    }
+    const setup = els.confirmRow.style.display !== "none";
+    if (setup && master !== els.confirm.value) {
+      els.lockError.textContent = "Passwords do not match.";
+      return;
+    }
+    setBusy(true);
+    try {
+      await invoke("unlock", { master });
+      els.master.value = "";
+      els.confirm.value = "";
+      await refresh();
+    } catch (e) {
+      els.lockError.textContent = String(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function refresh() {
+    const unlocked = await invoke("is_unlocked");
+    showScreen(screenFor(unlocked) === "main");
+    if (unlocked) {
+      accounts = await invoke("list_accounts");
+      accounts.sort((a, b) => a.name.localeCompare(b.name));
+      renderAccounts();
+    }
+  }
+
   const needsSetup = await invoke("needs_setup");
   els.confirmRow.style.display = needsSetup ? "" : "none";
   els.lockTitle.textContent = needsSetup ? "Create a master password" : "Unlock ClipVault";
@@ -224,16 +267,18 @@ async function init() {
   els.saveBtn.addEventListener("click", saveAccount);
   els.cancelBtn.addEventListener("click", closeModal);
   els.ttlSave.addEventListener("click", async () => {
-    const n = Number(els.ttl.value);
-    if (!Number.isFinite(n) || n < 0 || n > 3600) {
-      toast("TTL must be between 0 and 3600 seconds");
+    const n = parseTtl(els.ttl.value);
+    if (n === null) {
+      toast(`TTL must be between 0 and ${MAX_TTL} seconds`);
       return;
     }
-    await invoke("set_clipboard_ttl", { ttlSecs: Math.round(n) });
-    toast(`Clipboard clear time set to ${Math.round(n)}s`);
+    await invoke("set_clipboard_ttl", { ttlSecs: n });
+    toast(`Clipboard clear time set to ${n}s`);
   });
 
   await refresh();
 }
 
-init();
+if (typeof document !== "undefined" && typeof window !== "undefined" && window.__TAURI__) {
+  init();
+}

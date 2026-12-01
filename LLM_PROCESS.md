@@ -75,6 +75,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 6 — 2026-12-01 — MVVM restructure + test suite (W-17…W-25 approved)
+
+- **Task given to the AI:** After the user approved W-17…W-25, restructure the app to MVVM with separated layers, add built-in tests (≈70% model / 20% data / 10% UI, covering rules, parsing/mapping, state changes, edge cases, async/cancellation, UI states, flows), and designed UI states; write a plan first (done in session 5).
+- **What the AI produced:** Split the monolithic `vault.rs`/`commands.rs` into `model.rs` (domain + rules), `data.rs` (Argon2id/AES-GCM envelope + atomic `VaultStore`), `session.rs` (unlock/lock state machine), `view_model.rs` (thin Tauri commands), kept `clipboard.rs` as a service with pure helpers; `main.js` became an ES module with exported pure functions and a busy unlock state; 34 Rust tests + 8 `node --test` UI tests.
+- **What I kept / changed:** Kept everything; one test initially failed and caught a real bug — `parseTtl("")` returned 0 because `Number("") === 0`; fixed to reject blank input.
+- **Observations:** Helped — the sandbox could fully compile and run model/data/session/clipboard (34/34 pass) via a scratch crate with only the non-Tauri deps; only the Tauri glue (view_model.rs/main.rs) remains unverified until the desktop run. Fell short — `Vault` intentionally has no `Debug` derive (secrets), which broke `unwrap_err()` in two tests; switched to `.err().unwrap()`. Test split achieved: ~65% model+session, ~26% data, ~9% clipboard, 8/42 UI — close to the 70/20/10 target.
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>

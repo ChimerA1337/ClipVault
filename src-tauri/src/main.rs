@@ -1,13 +1,13 @@
 mod clipboard;
-mod commands;
-mod vault;
+mod data;
+mod model;
+mod session;
+mod view_model;
 
+use crate::session::Session;
 use std::sync::Mutex;
 use tauri::Manager;
-
-pub struct AppState {
-    pub vault: Mutex<vault::VaultState>,
-}
+use view_model::AppState;
 
 fn main() {
     tauri::Builder::default()
@@ -15,26 +15,26 @@ fn main() {
             let mut dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
             dir.push("clipvault");
             std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-            let vault_path = dir.join("vault.enc");
             app.manage(AppState {
-                vault: Mutex::new(vault::VaultState::new(vault_path)),
+                store: data::VaultStore::new(dir.join("vault.enc")),
+                session: Mutex::new(Session::new()),
             });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            commands::is_unlocked,
-            commands::needs_setup,
-            commands::unlock,
-            commands::lock,
-            commands::list_accounts,
-            commands::add_account,
-            commands::update_account,
-            commands::delete_account,
-            commands::reveal_password,
-            commands::copy_password,
-            commands::copy_username,
-            commands::get_clipboard_ttl,
-            commands::set_clipboard_ttl,
+            view_model::is_unlocked,
+            view_model::needs_setup,
+            view_model::unlock,
+            view_model::lock,
+            view_model::list_accounts,
+            view_model::add_account,
+            view_model::update_account,
+            view_model::delete_account,
+            view_model::reveal_password,
+            view_model::copy_password,
+            view_model::copy_username,
+            view_model::get_clipboard_ttl,
+            view_model::set_clipboard_ttl,
         ])
         .run(tauri::generate_context!())
         .expect("error while running ClipVault");
