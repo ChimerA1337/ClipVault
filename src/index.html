@@ -18,8 +18,8 @@
       <input id="master-confirm" type="password" placeholder="Confirm master password" autocomplete="new-password" />
     </div>
     <button id="unlock-btn" class="primary">Unlock</button>
+    <button id="skip-pw-btn" class="link hidden">Continue without a master password</button>
     <p id="lock-error" class="error"></p>
-    <button id="forgot-btn" class="link">Forgot master password?</button>
   </section>
 
   <section id="main-screen" class="hidden">
@@ -42,6 +42,10 @@
       <h2>Settings</h2>
     </header>
     <div class="settings-body">
+      <h3>Master password</h3>
+      <p id="mp-status" class="hint"></p>
+      <button id="mp-set-btn">Set master password</button>
+      <button id="mp-remove-btn" class="danger hidden">Remove master password</button>
       <h3>Theme</h3>
       <label class="radio"><input type="radio" name="theme" value="light" /> Light</label>
       <label class="radio"><input type="radio" name="theme" value="dark" /> Dark</label>
@@ -55,10 +59,6 @@
       <h3>Window</h3>
       <label class="radio"><input type="checkbox" id="always-on-top" /> Always on top (for a small detached window)</label>
       <p class="hint">The window is freely resizable (down to a small panel) and can be fullscreened or half-screened with your window manager.</p>
-      <h3>Recovery</h3>
-      <p class="hint">If you forget the master password, a recovery code can reset it. Store it somewhere safe — e.g. in your recovery email.</p>
-      <button id="setup-recovery-btn">Set up recovery code</button>
-      <p id="recovery-status" class="hint"></p>
     </div>
   </section>
 
@@ -83,7 +83,7 @@
 
   <div id="confirm-modal" class="hidden">
     <div class="modal-card">
-      <h2 id="confirm-title">Delete account?</h2>
+      <h2 id="confirm-title">Are you sure?</h2>
       <p id="confirm-msg"></p>
       <div class="modal-actions">
         <button id="confirm-yes" class="danger">Delete</button>
@@ -92,32 +92,19 @@
     </div>
   </div>
 
-  <div id="recover-modal" class="hidden">
+  <div id="mp-modal" class="hidden">
     <div class="modal-card">
-      <h2>Reset master password</h2>
-      <input id="r-code" type="text" placeholder="Recovery code" autocomplete="off" />
+      <h2>Set master password</h2>
       <div class="pw-row">
-        <input id="r-new" type="password" placeholder="New master password" autocomplete="new-password" />
-        <button id="r-new-toggle" type="button" title="Show password">👁</button>
+        <input id="mp-new" type="password" placeholder="New master password" autocomplete="new-password" />
+        <button id="mp-new-toggle" type="button" title="Show password">👁</button>
       </div>
-      <input id="r-confirm" type="password" placeholder="Confirm new master password" autocomplete="new-password" />
+      <input id="mp-confirm" type="password" placeholder="Confirm new master password" autocomplete="new-password" />
       <div class="modal-actions">
-        <button id="r-submit" class="primary">Reset</button>
-        <button id="r-cancel">Cancel</button>
+        <button id="mp-save" class="primary">Save</button>
+        <button id="mp-cancel">Cancel</button>
       </div>
-      <p id="r-error" class="error"></p>
-    </div>
-  </div>
-
-  <div id="code-modal" class="hidden">
-    <div class="modal-card">
-      <h2>Your recovery code</h2>
-      <p class="hint">Shown only once. Store it in your recovery email or another safe place — without it (or the master password) the vault cannot be opened.</p>
-      <code id="code-value" class="pw-value"></code>
-      <div class="modal-actions">
-        <button id="code-copy" class="primary">Copy</button>
-        <button id="code-close">Close</button>
-      </div>
+      <p id="mp-error" class="error"></p>
     </div>
   </div>
 

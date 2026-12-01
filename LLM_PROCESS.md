@@ -120,6 +120,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 11 — 2026-12-01 — remove recovery + logos; optional master password (W-41)
+
+- **Task given to the AI:** Remove the recovery feature and the logos entirely. Make the master password optional: the app's real goal is convenient login storage protected against shoulder-surfing, and the vault must stay encrypted regardless, with the ability to add a password later.
+- **What the AI produced:** Removed recovery code (commands, modals, envelope fields, tests) and `logos/` (W-37/W-40 marked Dropped in SPEC). Reworked crypto: vault payload is always AES-256-GCM under a random DEK; envelope v2 has `dek_wrap` = `argon2id` (DEK wrapped by Argon2id(master)) or `plain` (DEK base64 in file — documented as screen-peep protection only). New `has_master_password` / `set_master_password` commands; Settings gained a Master password section (set/change/remove, removal behind the custom confirm modal); first run offers "Continue without a master password"; vaults without a password auto-unlock at startup; legacy v1 vaults still load (tested).
+- **What I kept / changed:** User's reasoning accepted — threat model is screen-peeping, not disk theft; the README now says exactly that about the no-password mode.
+- **Observations:** Helped: the DEK refactor is cleaner than the old master-key-equals-encryption-key design and made "change password later" trivial (just re-wrap). 37/37 Rust tests pass in-sandbox (incl. legacy v1 load, set/remove master round-trip, wrong-password rejection); 11/11 JS. Fell short: with no master password the DEK sits in the vault file, so disk-theft protection is gone in that mode — clearly documented, and the user explicitly accepted this trade-off.
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>

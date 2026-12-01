@@ -1,7 +1,7 @@
 use crate::clipboard;
 use crate::data::VaultStore;
 use crate::model::{clamp_ttl, AccountInfo, Entry, DEFAULT_CLIPBOARD_TTL};
-use crate::session::{Session, UnlockOutcome};
+use crate::session::Session;
 use std::sync::Mutex;
 use tauri::State;
 
@@ -34,38 +34,21 @@ pub fn needs_setup(state: State<AppState>) -> bool {
 }
 
 #[tauri::command]
-pub fn unlock(state: State<AppState>, master: String) -> Result<UnlockOutcome, String> {
-    session(&state)?.unlock(&state.store, &master)
+pub fn has_master_password(state: State<AppState>) -> bool {
+    state.store.has_master()
 }
 
 #[tauri::command]
-pub fn recover_master(
+pub fn unlock(state: State<AppState>, master: Option<String>) -> Result<bool, String> {
+    session(&state)?.unlock(&state.store, master.as_deref())
+}
+
+#[tauri::command]
+pub fn set_master_password(
     state: State<AppState>,
-    recovery_code: String,
-    new_master: String,
+    new_master: Option<String>,
 ) -> Result<(), String> {
-    session(&state)?.recover(&state.store, &recovery_code, &new_master)
-}
-
-#[tauri::command]
-pub fn has_recovery(state: State<AppState>) -> bool {
-    state.store.has_recovery()
-}
-
-#[tauri::command]
-pub fn setup_recovery(state: State<AppState>) -> Result<String, String> {
-    session(&state)?.setup_recovery(&state.store)
-}
-
-#[tauri::command]
-pub fn copy_text(state: State<AppState>, text: String) -> Result<u64, String> {
-    let ttl = state
-        .session
-        .lock()
-        .map(|s| s.clipboard_ttl)
-        .unwrap_or(DEFAULT_CLIPBOARD_TTL);
-    clipboard::copy_with_ttl(&text, ttl)?;
-    Ok(ttl)
+    session(&state)?.set_master(&state.store, new_master.as_deref())
 }
 
 #[tauri::command]

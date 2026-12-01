@@ -74,19 +74,27 @@ async function init() {
     confirmRow: $("confirm-row"),
     confirm: $("master-confirm"),
     unlockBtn: $("unlock-btn"),
+    skipPwBtn: $("skip-pw-btn"),
     lockError: $("lock-error"),
-    forgotBtn: $("forgot-btn"),
     search: $("search"),
     list: $("account-list"),
     addBtn: $("add-btn"),
     settingsBtn: $("settings-btn"),
     logoutBtn: $("logout-btn"),
     backBtn: $("back-btn"),
+    mpStatus: $("mp-status"),
+    mpSetBtn: $("mp-set-btn"),
+    mpRemoveBtn: $("mp-remove-btn"),
+    mpModal: $("mp-modal"),
+    mpNew: $("mp-new"),
+    mpNewToggle: $("mp-new-toggle"),
+    mpConfirm: $("mp-confirm"),
+    mpSave: $("mp-save"),
+    mpCancel: $("mp-cancel"),
+    mpError: $("mp-error"),
     fontSize: $("font-size"),
     fontSave: $("font-save"),
     aot: $("always-on-top"),
-    setupRecoveryBtn: $("setup-recovery-btn"),
-    recoveryStatus: $("recovery-status"),
     ttl: $("ttl"),
     ttlSave: $("ttl-save"),
     modal: $("modal"),
@@ -105,18 +113,6 @@ async function init() {
     confirmMsg: $("confirm-msg"),
     confirmYes: $("confirm-yes"),
     confirmNo: $("confirm-no"),
-    recoverModal: $("recover-modal"),
-    rCode: $("r-code"),
-    rNew: $("r-new"),
-    rNewToggle: $("r-new-toggle"),
-    rConfirm: $("r-confirm"),
-    rSubmit: $("r-submit"),
-    rCancel: $("r-cancel"),
-    rError: $("r-error"),
-    codeModal: $("code-modal"),
-    codeValue: $("code-value"),
-    codeCopy: $("code-copy"),
-    codeClose: $("code-close"),
     toast: $("toast"),
   };
 
@@ -198,27 +194,24 @@ async function init() {
     els.aot.checked = aot;
   }
 
-  async function refreshRecoveryStatus() {
+  async function refreshMasterStatus() {
     try {
-      const has = await invoke("has_recovery");
-      els.setupRecoveryBtn.classList.toggle("hidden", has);
-      els.recoveryStatus.textContent = has
-        ? "A recovery code is set for this vault."
-        : "No recovery code yet — set one up in case you forget the master password.";
+      const has = await invoke("has_master_password");
+      els.mpStatus.textContent = has
+        ? "A master password is set. The vault file is encrypted and additionally locked behind it."
+        : "No master password. The vault file is still encrypted at rest (a random key stored next to it), which protects against someone reading the file — but anyone who opens the app can read it.";
+      els.mpSetBtn.textContent = has ? "Change master password" : "Set master password";
+      els.mpRemoveBtn.classList.toggle("hidden", !has);
     } catch (e) {
-      els.recoveryStatus.textContent = String(e);
+      els.mpStatus.textContent = String(e);
     }
   }
 
-  function showCodeModal(code) {
-    els.codeValue.textContent = code;
-    els.codeModal.classList.remove("hidden");
-  }
-
-  function confirmDialog(title, msg) {
+  function confirmDialog(title, msg, yesLabel = "Delete") {
     return new Promise((resolve) => {
       els.confirmTitle.textContent = title;
       els.confirmMsg.textContent = msg;
+      els.confirmYes.textContent = yesLabel;
       els.confirmModal.classList.remove("hidden");
       const done = (val) => {
         els.confirmModal.classList.add("hidden");
@@ -356,6 +349,20 @@ async function init() {
     }
   }
 
+  async function doUnlock(master) {
+    setBusy(true);
+    try {
+      await invoke("unlock", { master: master || null });
+      els.master.value = "";
+      els.confirm.value = "";
+      await refresh();
+    } catch (e) {
+      els.lockError.textContent = String(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function unlock() {
     els.lockError.textContent = "";
     const master = els.master.value;
@@ -368,44 +375,45 @@ async function init() {
       els.lockError.textContent = "Passwords do not match.";
       return;
     }
-    setBusy(true);
+    await doUnlock(master);
+  }
+
+  async function saveMasterPassword() {
+    els.mpError.textContent = "";
+    const nw = els.mpNew.value;
+    if (!nw) {
+      els.mpError.textContent = "Enter a new master password.";
+      return;
+    }
+    if (nw !== els.mpConfirm.value) {
+      els.mpError.textContent = "Passwords do not match.";
+      return;
+    }
     try {
-      const res = await invoke("unlock", { master });
-      els.master.value = "";
-      els.confirm.value = "";
-      await refresh();
-      if (res.created && res.recovery_code) {
-        showCodeModal(res.recovery_code);
-      }
+      await invoke("set_master_password", { newMaster: nw });
+      els.mpModal.classList.add("hidden");
+      els.mpNew.value = "";
+      els.mpConfirm.value = "";
+      toast("Master password saved");
+      await refreshMasterStatus();
     } catch (e) {
-      els.lockError.textContent = String(e);
-    } finally {
-      setBusy(false);
+      els.mpError.textContent = String(e);
     }
   }
 
-  async function submitRecover() {
-    els.rError.textContent = "";
-    const code = els.rCode.value.trim();
-    const nw = els.rNew.value;
-    if (!code || !nw) {
-      els.rError.textContent = "Enter the recovery code and a new master password.";
-      return;
-    }
-    if (nw !== els.rConfirm.value) {
-      els.rError.textContent = "Passwords do not match.";
-      return;
-    }
+  async function removeMasterPassword() {
+    const ok = await confirmDialog(
+      "Remove master password?",
+      "The vault will stay encrypted at rest, but the app will open without a password from now on.",
+      "Remove"
+    );
+    if (!ok) return;
     try {
-      await invoke("recover_master", { recoveryCode: code, newMaster: nw });
-      els.recoverModal.classList.add("hidden");
-      els.rCode.value = "";
-      els.rNew.value = "";
-      els.rConfirm.value = "";
-      toast("Master password reset — vault unlocked");
-      await refresh();
+      await invoke("set_master_password", { newMaster: null });
+      toast("Master password removed");
+      await refreshMasterStatus();
     } catch (e) {
-      els.rError.textContent = String(e);
+      toast(String(e));
     }
   }
 
@@ -423,9 +431,13 @@ async function init() {
 
   const needsSetup = await invoke("needs_setup");
   els.confirmRow.style.display = needsSetup ? "" : "none";
+  els.skipPwBtn.classList.toggle("hidden", !needsSetup);
   els.lockTitle.textContent = needsSetup ? "Create a master password" : "Unlock ClipVault";
-  els.forgotBtn.classList.toggle("hidden", needsSetup);
   els.ttl.value = await invoke("get_clipboard_ttl");
+
+  if (!needsSetup && !(await invoke("has_master_password"))) {
+    await invoke("unlock", { master: null });
+  }
 
   try {
     if (els.aot.checked) await invoke("set_always_on_top", { on: true });
@@ -434,6 +446,7 @@ async function init() {
   }
 
   els.unlockBtn.addEventListener("click", unlock);
+  els.skipPwBtn.addEventListener("click", () => doUnlock(null));
   els.master.addEventListener("keydown", (e) => {
     if (e.key === "Enter") unlock();
   });
@@ -441,31 +454,11 @@ async function init() {
     if (e.key === "Enter") unlock();
   });
   els.masterToggle.addEventListener("click", () => togglePw(els.master, els.masterToggle));
-  els.forgotBtn.addEventListener("click", () => {
-    els.rError.textContent = "";
-    els.recoverModal.classList.remove("hidden");
-    els.rCode.focus();
-  });
-  els.rSubmit.addEventListener("click", submitRecover);
-  els.rCancel.addEventListener("click", () => els.recoverModal.classList.add("hidden"));
-  els.rNewToggle.addEventListener("click", () => togglePw(els.rNew, els.rNewToggle));
-  els.codeClose.addEventListener("click", () => {
-    els.codeModal.classList.add("hidden");
-    els.codeValue.textContent = "";
-  });
-  els.codeCopy.addEventListener("click", async () => {
-    try {
-      const ttl = await invoke("copy_text", { text: els.codeValue.textContent });
-      toast(`Recovery code copied — clipboard clears in ${ttl}s`);
-    } catch (e) {
-      toast(String(e));
-    }
-  });
   els.search.addEventListener("input", renderAccounts);
   els.addBtn.addEventListener("click", () => openModal(null));
   els.settingsBtn.addEventListener("click", () => {
     showMain("settings");
-    refreshRecoveryStatus();
+    refreshMasterStatus();
   });
   els.backBtn.addEventListener("click", () => showMain("list"));
   els.logoutBtn.addEventListener("click", async () => {
@@ -474,6 +467,17 @@ async function init() {
   });
   els.saveBtn.addEventListener("click", saveAccount);
   els.cancelBtn.addEventListener("click", closeModal);
+  els.mpSetBtn.addEventListener("click", () => {
+    els.mpError.textContent = "";
+    els.mpNew.value = "";
+    els.mpConfirm.value = "";
+    els.mpModal.classList.remove("hidden");
+    els.mpNew.focus();
+  });
+  els.mpRemoveBtn.addEventListener("click", removeMasterPassword);
+  els.mpSave.addEventListener("click", saveMasterPassword);
+  els.mpCancel.addEventListener("click", () => els.mpModal.classList.add("hidden"));
+  els.mpNewToggle.addEventListener("click", () => togglePw(els.mpNew, els.mpNewToggle));
   els.fPassToggle.addEventListener("click", async () => {
     if (editing && els.fPass.value === "") {
       try {
@@ -484,15 +488,6 @@ async function init() {
       }
     }
     togglePw(els.fPass, els.fPassToggle);
-  });
-  els.setupRecoveryBtn.addEventListener("click", async () => {
-    try {
-      const code = await invoke("setup_recovery");
-      showCodeModal(code);
-      await refreshRecoveryStatus();
-    } catch (e) {
-      toast(String(e));
-    }
   });
   document.querySelectorAll('input[name="theme"]').forEach((r) => {
     r.addEventListener("change", () => applyTheme(r.value));

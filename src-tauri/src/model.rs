@@ -51,7 +51,7 @@ pub fn validate_entry(entry: &Entry) -> Result<(), DomainError> {
     Ok(())
 }
 
-#[derive(Default, Serialize, Deserialize)]
+#[derive(Clone, Default, Serialize, Deserialize)]
 pub struct Vault {
     entries: BTreeMap<String, Entry>,
 }

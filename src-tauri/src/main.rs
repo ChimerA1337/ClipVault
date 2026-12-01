@@ -24,11 +24,9 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             view_model::is_unlocked,
             view_model::needs_setup,
+            view_model::has_master_password,
             view_model::unlock,
-            view_model::recover_master,
-            view_model::has_recovery,
-            view_model::setup_recovery,
-            view_model::copy_text,
+            view_model::set_master_password,
             view_model::lock,
             view_model::list_accounts,
             view_model::add_account,
