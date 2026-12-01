@@ -57,6 +57,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 4 — 2026-12-01 — fix first desktop compile errors
+
+- **Task given to the AI:** User pasted `cargo tauri dev` output from their Arch laptop: proc-macro panic (`failed to open icon .../src-tauri/icons/icon.png`) and E0106 missing lifetime in `commands.rs::lock_vault`.
+- **What the AI produced:** Generated a valid 128×128 PNG icon with stdlib-only Python (no image libs in the sandbox), applied rustc's suggested lifetime signature to `lock_vault` verbatim, updated README/SPEC, pushed to the PR branch.
+- **What I kept / changed:** Both fixes accepted as-is; nothing reworked.
+- **Observations:** Both errors were invisible in the sandbox (no webkit/GTK system libs, so no `cargo check`; the icon requirement only triggers when `generate_context!` runs at compile time). The E0106 fix was rustc's own suggestion, so it was reliable. Fell short: the scaffold shipped never-compiled — a sandbox with system deps would have caught both before the user saw them.
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>

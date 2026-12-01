@@ -3,8 +3,13 @@ use crate::vault::{AccountInfo, Entry};
 use crate::AppState;
 use tauri::State;
 
-fn lock_vault(state: &State<AppState>) -> Result<std::sync::MutexGuard<'_, crate::vault::VaultState>, String> {
-    state.vault.lock().map_err(|_| "internal error: vault lock poisoned".to_string())
+fn lock_vault<'a>(
+    state: &'a State<'a, AppState>,
+) -> Result<std::sync::MutexGuard<'a, crate::vault::VaultState>, String> {
+    state
+        .vault
+        .lock()
+        .map_err(|_| "internal error: vault lock poisoned".to_string())
 }
 
 #[tauri::command]
