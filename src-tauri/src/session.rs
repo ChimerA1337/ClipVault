@@ -1,11 +1,19 @@
-use crate::data::VaultStore;
+use crate::data::{RecoveryRecord, VaultStore};
 use crate::model::{AccountInfo, DomainError, Entry, Vault, DEFAULT_CLIPBOARD_TTL};
+use serde::Serialize;
 use zeroize::Zeroizing;
+
+#[derive(Serialize)]
+pub struct UnlockOutcome {
+    pub created: bool,
+    pub recovery_code: Option<String>,
+}
 
 pub struct Session {
     key: Option<Zeroizing<[u8; 32]>>,
     salt: Option<Vec<u8>>,
     vault: Option<Vault>,
+    recovery: Option<RecoveryRecord>,
     pub clipboard_ttl: u64,
 }
 
@@ -15,6 +23,7 @@ impl Session {
             key: None,
             salt: None,
             vault: None,
+            recovery: None,
             clipboard_ttl: DEFAULT_CLIPBOARD_TTL,
         }
     }
@@ -23,25 +32,61 @@ impl Session {
         self.key.is_some() && self.vault.is_some()
     }
 
-    pub fn unlock(&mut self, store: &VaultStore, master: &str) -> Result<(), String> {
+    pub fn unlock(&mut self, store: &VaultStore, master: &str) -> Result<UnlockOutcome, String> {
         if self.is_unlocked() {
-            return Ok(());
+            return Ok(UnlockOutcome {
+                created: false,
+                recovery_code: None,
+            });
         }
-        let (key, salt, vault) = if store.exists() {
-            store.load(master)?
-        } else {
+        let created = !store.exists();
+        let opened = if created {
             store.create(master)?
+        } else {
+            store.load(master)?
         };
-        self.key = Some(key);
-        self.salt = Some(salt);
-        self.vault = Some(vault);
+        let outcome = UnlockOutcome {
+            created,
+            recovery_code: opened.recovery_code.clone(),
+        };
+        self.key = Some(opened.key);
+        self.salt = Some(opened.salt);
+        self.vault = Some(opened.vault);
+        self.recovery = opened.recovery;
+        Ok(outcome)
+    }
+
+    pub fn recover(
+        &mut self,
+        store: &VaultStore,
+        code: &str,
+        new_master: &str,
+    ) -> Result<(), String> {
+        let opened = store.recover(code, new_master)?;
+        self.key = Some(opened.key);
+        self.salt = Some(opened.salt);
+        self.vault = Some(opened.vault);
+        self.recovery = opened.recovery;
         Ok(())
+    }
+
+    pub fn setup_recovery(&mut self, store: &VaultStore) -> Result<String, String> {
+        if self.recovery.is_some() {
+            return Err("a recovery code is already set for this vault".to_string());
+        }
+        let key = self.key.as_ref().ok_or("vault is locked")?.clone();
+        let code = crate::data::generate_recovery_code();
+        let rec = crate::data::wrap_key(&code, &key)?;
+        self.persist_with(store, Some(&rec))?;
+        self.recovery = Some(rec);
+        Ok(code)
     }
 
     pub fn lock(&mut self) {
         self.key = None;
         self.salt = None;
         self.vault = None;
+        self.recovery = None;
     }
 
     fn vault(&self) -> Result<&Vault, DomainError> {
@@ -53,10 +98,18 @@ impl Session {
     }
 
     fn persist(&self, store: &VaultStore) -> Result<(), String> {
+        self.persist_with(store, self.recovery.as_ref())
+    }
+
+    fn persist_with(
+        &self,
+        store: &VaultStore,
+        recovery: Option<&RecoveryRecord>,
+    ) -> Result<(), String> {
         let key = self.key.as_ref().ok_or("vault is locked")?;
         let salt = self.salt.as_ref().ok_or("vault is locked")?;
         let vault = self.vault.as_ref().ok_or("vault is locked")?;
-        store.save(key, salt, vault)
+        store.save(key, salt, vault, recovery)
     }
 
     pub fn list_accounts(&self) -> Result<Vec<AccountInfo>, DomainError> {
@@ -155,13 +208,27 @@ mod tests {
     }
 
     #[test]
-    fn unlock_creates_vault_when_missing() {
+    fn unlock_creates_vault_when_missing_and_returns_code() {
         let (store, dir) = temp_store("create");
         let mut s = Session::new();
         assert!(!s.is_unlocked());
-        s.unlock(&store, "master").unwrap();
+        let out = s.unlock(&store, "master").unwrap();
+        assert!(out.created);
+        assert!(out.recovery_code.is_some());
         assert!(s.is_unlocked());
         assert!(store.exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn unlock_existing_vault_has_no_new_code() {
+        let (store, dir) = temp_store("existing");
+        let mut s1 = Session::new();
+        s1.unlock(&store, "master").unwrap();
+        let mut s2 = Session::new();
+        let out = s2.unlock(&store, "master").unwrap();
+        assert!(!out.created);
+        assert!(out.recovery_code.is_none());
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -174,6 +241,55 @@ mod tests {
         let err = s2.unlock(&store, "wrong").err().unwrap();
         assert!(err.contains("wrong master password"), "unexpected: {err}");
         assert!(!s2.is_unlocked());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn recover_resets_master_password() {
+        let (store, dir) = temp_store("recover");
+        let mut s1 = Session::new();
+        let out = s1.unlock(&store, "old").unwrap();
+        let code = out.recovery_code.unwrap();
+        s1.add_account(&store, sample_entry("Bank", "pw")).unwrap();
+
+        let mut s2 = Session::new();
+        s2.recover(&store, &code, "new").unwrap();
+        assert!(s2.is_unlocked());
+        assert_eq!(s2.get_password("Bank").unwrap(), "pw");
+
+        let mut s3 = Session::new();
+        assert!(s3.unlock(&store, "old").is_err());
+        assert!(s3.unlock(&store, "new").is_ok());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn setup_recovery_fails_when_already_set() {
+        let (store, dir) = temp_store("setuprec");
+        let mut s = Session::new();
+        s.unlock(&store, "master").unwrap();
+        let err = s.setup_recovery(&store).err().unwrap();
+        assert!(err.contains("already set"), "unexpected: {err}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn setup_recovery_enables_recover_on_v1_vault() {
+        let (store, dir) = temp_store("v1rec");
+        let opened = store.create("master").unwrap();
+        let mut vault = opened.vault;
+        vault.add(sample_entry("A", "pw")).unwrap();
+        store.save(&opened.key, &opened.salt, &vault, None).unwrap();
+        assert!(!store.has_recovery());
+
+        let mut s = Session::new();
+        s.unlock(&store, "master").unwrap();
+        let code = s.setup_recovery(&store).unwrap();
+        assert!(store.has_recovery());
+
+        let mut s2 = Session::new();
+        s2.recover(&store, &code, "new").unwrap();
+        assert_eq!(s2.get_password("A").unwrap(), "pw");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

@@ -61,7 +61,7 @@ assignment's "networking" concern maps to the data layer (persistence + crypto).
 | `src-tauri/build.rs` | Runs `tauri-build`. |
 | `src-tauri/tauri.conf.json` | App metadata, window size (resizable, min 280×360 so it can be a small detached panel), `frontendDist: ../src`, `app.withGlobalTauri: true` (exposes `window.__TAURI__`). |
 | `src-tauri/capabilities/default.json` | Tauri v2 capability granting the main window `core:default`. |
-| `src-tauri/icons/icon.png` | Default icon — required by `tauri::generate_context!()`. |
+| `src-tauri/icons/icon.png` | Default icon — required by `tauri::generate_context!()`. Five logo candidates live in `logos/` at the repo root. |
 | `src-tauri/src/main.rs` | Entry point; wires the layers (creates `VaultStore` path, `AppState`, registers commands). |
 | `src-tauri/src/view_model.rs` | Tauri command handlers — thin wrappers over `Session`/`clipboard`. |
 | `src-tauri/src/session.rs` | `Session`: unlock/lock, key + salt + decrypted vault in memory (zeroized on lock), CRUD orchestration with persistence after each mutation. |
@@ -93,6 +93,7 @@ atomically (temp file + rename). **Lock** drops and zeroizes the key and plainte
 - In memory: key wrapped in `Zeroizing<[u8; 32]>`; `Vault` deliberately has no `Debug` impl so secrets can't leak into logs via `{:?}`.
 - Clipboard: the copy path is executed by the Rust backend (the password never enters the webview JS), and the clipboard auto-clears after a configurable TTL (default 30 s), only if unchanged. On Linux the write/read goes through `wl-copy`/`xclip`/`xsel` when available, falling back to arboard.
 - No secrets in git/logs/docs; `*.enc` is gitignored.
+- **Recovery**: at first run a recovery code is generated and shown once (copy it into your recovery email or a safe place). It is stored only as an AES-256-GCM-wrapped copy of the vault key inside `vault.enc` — the app stays local and zero-knowledge, there is deliberately no server-side "recovery email". `recover_master` uses the code to reset a forgotten master password; vaults created before this feature can set a code up in Settings. The code grants full access, so treat it like a password.
 
 ## Running and building
 

@@ -70,10 +70,12 @@ async function init() {
     settingsScreen: $("settings-screen"),
     lockTitle: $("lock-title"),
     master: $("master-password"),
+    masterToggle: $("master-toggle"),
     confirmRow: $("confirm-row"),
     confirm: $("master-confirm"),
     unlockBtn: $("unlock-btn"),
     lockError: $("lock-error"),
+    forgotBtn: $("forgot-btn"),
     search: $("search"),
     list: $("account-list"),
     addBtn: $("add-btn"),
@@ -83,6 +85,8 @@ async function init() {
     fontSize: $("font-size"),
     fontSave: $("font-save"),
     aot: $("always-on-top"),
+    setupRecoveryBtn: $("setup-recovery-btn"),
+    recoveryStatus: $("recovery-status"),
     ttl: $("ttl"),
     ttlSave: $("ttl-save"),
     modal: $("modal"),
@@ -96,6 +100,23 @@ async function init() {
     saveBtn: $("save-btn"),
     cancelBtn: $("cancel-btn"),
     formError: $("form-error"),
+    confirmModal: $("confirm-modal"),
+    confirmTitle: $("confirm-title"),
+    confirmMsg: $("confirm-msg"),
+    confirmYes: $("confirm-yes"),
+    confirmNo: $("confirm-no"),
+    recoverModal: $("recover-modal"),
+    rCode: $("r-code"),
+    rNew: $("r-new"),
+    rNewToggle: $("r-new-toggle"),
+    rConfirm: $("r-confirm"),
+    rSubmit: $("r-submit"),
+    rCancel: $("r-cancel"),
+    rError: $("r-error"),
+    codeModal: $("code-modal"),
+    codeValue: $("code-value"),
+    codeCopy: $("code-copy"),
+    codeClose: $("code-close"),
     toast: $("toast"),
   };
 
@@ -131,6 +152,12 @@ async function init() {
     els.unlockBtn.textContent = busy ? "Unlocking…" : "Unlock";
     els.master.disabled = busy;
     els.confirm.disabled = busy;
+  }
+
+  function togglePw(input, btn) {
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    btn.textContent = show ? "🙈" : "👁";
   }
 
   function applyTheme(choice) {
@@ -169,6 +196,41 @@ async function init() {
     });
     els.fontSize.value = fontSize;
     els.aot.checked = aot;
+  }
+
+  async function refreshRecoveryStatus() {
+    try {
+      const has = await invoke("has_recovery");
+      els.setupRecoveryBtn.classList.toggle("hidden", has);
+      els.recoveryStatus.textContent = has
+        ? "A recovery code is set for this vault."
+        : "No recovery code yet — set one up in case you forget the master password.";
+    } catch (e) {
+      els.recoveryStatus.textContent = String(e);
+    }
+  }
+
+  function showCodeModal(code) {
+    els.codeValue.textContent = code;
+    els.codeModal.classList.remove("hidden");
+  }
+
+  function confirmDialog(title, msg) {
+    return new Promise((resolve) => {
+      els.confirmTitle.textContent = title;
+      els.confirmMsg.textContent = msg;
+      els.confirmModal.classList.remove("hidden");
+      const done = (val) => {
+        els.confirmModal.classList.add("hidden");
+        els.confirmYes.removeEventListener("click", onYes);
+        els.confirmNo.removeEventListener("click", onNo);
+        resolve(val);
+      };
+      const onYes = () => done(true);
+      const onNo = () => done(false);
+      els.confirmYes.addEventListener("click", onYes);
+      els.confirmNo.addEventListener("click", onNo);
+    });
   }
 
   function makeBtn(label, cls, onClick) {
@@ -235,7 +297,8 @@ async function init() {
   }
 
   async function removeAccount(name) {
-    if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
+    const ok = await confirmDialog("Delete account?", `Delete "${name}"? This cannot be undone.`);
+    if (!ok) return;
     try {
       await invoke("delete_account", { name });
       toast(`Deleted ${name}`);
@@ -307,14 +370,42 @@ async function init() {
     }
     setBusy(true);
     try {
-      await invoke("unlock", { master });
+      const res = await invoke("unlock", { master });
       els.master.value = "";
       els.confirm.value = "";
       await refresh();
+      if (res.created && res.recovery_code) {
+        showCodeModal(res.recovery_code);
+      }
     } catch (e) {
       els.lockError.textContent = String(e);
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function submitRecover() {
+    els.rError.textContent = "";
+    const code = els.rCode.value.trim();
+    const nw = els.rNew.value;
+    if (!code || !nw) {
+      els.rError.textContent = "Enter the recovery code and a new master password.";
+      return;
+    }
+    if (nw !== els.rConfirm.value) {
+      els.rError.textContent = "Passwords do not match.";
+      return;
+    }
+    try {
+      await invoke("recover_master", { recoveryCode: code, newMaster: nw });
+      els.recoverModal.classList.add("hidden");
+      els.rCode.value = "";
+      els.rNew.value = "";
+      els.rConfirm.value = "";
+      toast("Master password reset — vault unlocked");
+      await refresh();
+    } catch (e) {
+      els.rError.textContent = String(e);
     }
   }
 
@@ -333,6 +424,7 @@ async function init() {
   const needsSetup = await invoke("needs_setup");
   els.confirmRow.style.display = needsSetup ? "" : "none";
   els.lockTitle.textContent = needsSetup ? "Create a master password" : "Unlock ClipVault";
+  els.forgotBtn.classList.toggle("hidden", needsSetup);
   els.ttl.value = await invoke("get_clipboard_ttl");
 
   try {
@@ -348,9 +440,33 @@ async function init() {
   els.confirm.addEventListener("keydown", (e) => {
     if (e.key === "Enter") unlock();
   });
+  els.masterToggle.addEventListener("click", () => togglePw(els.master, els.masterToggle));
+  els.forgotBtn.addEventListener("click", () => {
+    els.rError.textContent = "";
+    els.recoverModal.classList.remove("hidden");
+    els.rCode.focus();
+  });
+  els.rSubmit.addEventListener("click", submitRecover);
+  els.rCancel.addEventListener("click", () => els.recoverModal.classList.add("hidden"));
+  els.rNewToggle.addEventListener("click", () => togglePw(els.rNew, els.rNewToggle));
+  els.codeClose.addEventListener("click", () => {
+    els.codeModal.classList.add("hidden");
+    els.codeValue.textContent = "";
+  });
+  els.codeCopy.addEventListener("click", async () => {
+    try {
+      const ttl = await invoke("copy_text", { text: els.codeValue.textContent });
+      toast(`Recovery code copied — clipboard clears in ${ttl}s`);
+    } catch (e) {
+      toast(String(e));
+    }
+  });
   els.search.addEventListener("input", renderAccounts);
   els.addBtn.addEventListener("click", () => openModal(null));
-  els.settingsBtn.addEventListener("click", () => showMain("settings"));
+  els.settingsBtn.addEventListener("click", () => {
+    showMain("settings");
+    refreshRecoveryStatus();
+  });
   els.backBtn.addEventListener("click", () => showMain("list"));
   els.logoutBtn.addEventListener("click", async () => {
     await invoke("lock");
@@ -367,9 +483,16 @@ async function init() {
         return;
       }
     }
-    const show = els.fPass.type === "password";
-    els.fPass.type = show ? "text" : "password";
-    els.fPassToggle.textContent = show ? "🙈" : "👁";
+    togglePw(els.fPass, els.fPassToggle);
+  });
+  els.setupRecoveryBtn.addEventListener("click", async () => {
+    try {
+      const code = await invoke("setup_recovery");
+      showCodeModal(code);
+      await refreshRecoveryStatus();
+    } catch (e) {
+      toast(String(e));
+    }
   });
   document.querySelectorAll('input[name="theme"]').forEach((r) => {
     r.addEventListener("change", () => applyTheme(r.value));

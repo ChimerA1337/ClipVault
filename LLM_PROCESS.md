@@ -111,6 +111,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 10 — 2026-12-01 — recovery code, login eye toggle, custom delete dialog, logo ideas (W-37…W-40)
+
+- **Task given to the AI:** (a) five logo ideas; (b) eye button on the login password field; (c) custom popup instead of the OS `confirm()` for delete; (d) asked whether a recovery email is reasonable for a forgotten master password, and to implement it if yes.
+- **What the AI produced:** Answered (d): a local zero-knowledge app can't email anything without a server, and server-side recovery would defeat the encryption — so the right mechanism is a **recovery code** the user keeps (e.g. in their recovery email). Implemented it: generated once at vault creation (shown once, copyable), stored only as an AES-GCM-wrapped key inside the vault envelope; `recover_master` resets the master password with it; old v1 vaults can set one up from Settings (`setup_recovery`/`has_recovery`). Plus: eye toggle on the login field, in-app delete confirmation modal, and 5 logo PNGs rendered into `logos/` (key-on-disc, shield-keyhole, clipboard-key, padlock, V monogram).
+- **What I kept / changed:** All implemented as requested; recovery designed as a code, not a server email — explained why.
+- **Observations:** Helped: recovery round-trip fully tested (41/41 Rust tests pass in the sandbox scratch crate, incl. wrong-code and v1-migration cases); logos are real PNGs the user can preview on GitHub. Fell short: logos are programmatic geometric shapes, not designer-grade — user should pick one (or commission a real one). Also note: recovery code grants full vault access, so the "shown once" UX matters.
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>
