@@ -9,10 +9,13 @@ import {
   buildEntry,
   copyLabelFor,
   resolveTheme,
+  generatePassword,
   MIN_FONT_SIZE,
   MAX_FONT_SIZE,
   DEFAULT_FONT_SIZE,
   MAX_TTL,
+  MIN_PW_LEN,
+  MAX_PW_LEN,
 } from "./main.js";
 
 const accounts = [
@@ -107,4 +110,31 @@ test("resolveTheme maps choices, with system following the OS preference", () =>
   assert.equal(resolveTheme("system", true), "dark");
   assert.equal(resolveTheme("system", false), "light");
   assert.equal(resolveTheme("bogus", false), "dark");
+});
+
+const ALL_CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()-_=+[]{};:,.?";
+
+test("generatePassword respects length and clamps to the allowed range", () => {
+  assert.equal(generatePassword({ length: 20, lower: true }).length, 20);
+  assert.equal(generatePassword({ length: 1, lower: true }).length, MIN_PW_LEN);
+  assert.equal(generatePassword({ length: 999, lower: true }).length, MAX_PW_LEN);
+});
+
+test("generatePassword uses only the selected charsets and includes each selected one", () => {
+  const pw = generatePassword({ length: 24, lower: true, upper: false, numbers: true, symbols: true });
+  assert.ok([...pw].every((c) => ALL_CHARS.includes(c)));
+  assert.ok(/[a-z]/.test(pw));
+  assert.ok(/[0-9]/.test(pw));
+  assert.ok(/[!@#$%^&*()\-_=+\[\]{};:,.?]/.test(pw));
+  assert.ok(!/[A-Z]/.test(pw));
+});
+
+test("generatePassword returns null when no charset is selected", () => {
+  assert.equal(generatePassword({ length: 20, lower: false, upper: false, numbers: false, symbols: false }), null);
+});
+
+test("generatePassword produces different values on successive calls", () => {
+  const a = generatePassword({ length: 32, lower: true, upper: true, numbers: true, symbols: true });
+  const b = generatePassword({ length: 32, lower: true, upper: true, numbers: true, symbols: true });
+  assert.notEqual(a, b);
 });

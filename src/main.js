@@ -62,6 +62,37 @@ export function resolveTheme(choice, prefersDark) {
   return choice === "light" || choice === "dark" ? choice : "dark";
 }
 
+export const MIN_PW_LEN = 8;
+export const MAX_PW_LEN = 64;
+
+const CHARSETS = {
+  lower: "abcdefghijklmnopqrstuvwxyz",
+  upper: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+  numbers: "0123456789",
+  symbols: "!@#$%^&*()-_=+[]{};:,.?",
+};
+
+export function generatePassword({ length, lower, upper, numbers, symbols }) {
+  const sets = [];
+  if (lower) sets.push(CHARSETS.lower);
+  if (upper) sets.push(CHARSETS.upper);
+  if (numbers) sets.push(CHARSETS.numbers);
+  if (symbols) sets.push(CHARSETS.symbols);
+  const n0 = Math.round(Number(length));
+  if (sets.length === 0 || !Number.isFinite(n0)) return null;
+  const n = Math.min(MAX_PW_LEN, Math.max(MIN_PW_LEN, n0));
+  const rand = new Uint32Array(n);
+  crypto.getRandomValues(rand);
+  const out = sets.map((s, i) => s[rand[i] % s.length]);
+  const all = sets.join("");
+  for (let i = sets.length; i < n; i++) out.push(all[rand[i] % all.length]);
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = rand[i] % (i + 1);
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out.join("");
+}
+
 async function init() {
   const $ = (id) => document.getElementById(id);
   const els = {
@@ -103,6 +134,15 @@ async function init() {
     fUser: $("f-user"),
     fPass: $("f-pass"),
     fPassToggle: $("f-pass-toggle"),
+    fGenBtn: $("f-gen-btn"),
+    genMenu: $("gen-menu"),
+    gLower: $("g-lower"),
+    gUpper: $("g-upper"),
+    gNum: $("g-num"),
+    gSym: $("g-sym"),
+    gLen: $("g-len"),
+    gLenVal: $("g-len-val"),
+    gGo: $("g-go"),
     fUrl: $("f-url"),
     fNotes: $("f-notes"),
     saveBtn: $("save-btn"),
@@ -505,6 +545,43 @@ async function init() {
   els.mpSave.addEventListener("click", saveMasterPassword);
   els.mpCancel.addEventListener("click", () => els.mpModal.classList.add("hidden"));
   els.mpNewToggle.addEventListener("click", () => togglePw(els.mpNew, els.mpNewToggle));
+  els.fGenBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    els.genMenu.classList.toggle("hidden");
+  });
+  [els.gLower, els.gUpper, els.gNum, els.gSym].forEach((cb) => {
+    cb.addEventListener("change", () => {
+      const any = [els.gLower, els.gUpper, els.gNum, els.gSym].some((c) => c.checked);
+      if (!any) {
+        cb.checked = true;
+        toast("Select at least one character type");
+      }
+    });
+  });
+  els.gLen.addEventListener("input", () => {
+    els.gLenVal.textContent = els.gLen.value;
+  });
+  els.gGo.addEventListener("click", () => {
+    const pw = generatePassword({
+      length: Number(els.gLen.value),
+      lower: els.gLower.checked,
+      upper: els.gUpper.checked,
+      numbers: els.gNum.checked,
+      symbols: els.gSym.checked,
+    });
+    if (pw === null) {
+      toast("Select at least one character type");
+      return;
+    }
+    els.fPass.value = pw;
+    els.genMenu.classList.add("hidden");
+    toast(`Generated a ${pw.length}-character password`);
+  });
+  document.addEventListener("click", (e) => {
+    if (!els.genMenu.classList.contains("hidden") && !els.genMenu.contains(e.target)) {
+      els.genMenu.classList.add("hidden");
+    }
+  });
   els.fPassToggle.addEventListener("click", async () => {
     if (editing && els.fPass.value === "") {
       try {

@@ -129,6 +129,24 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 12 — 2026-12-01 — popup anchoring + settings spacing (W-42)
+
+- **Task given to the AI:** Add space between the Change/Remove master password buttons; make popups appear next to the control that opened them (like the old Edit dropdown) instead of at the bottom of the app.
+- **What the AI produced:** Modals (`#modal`, `#confirm-modal`, `#mp-modal`) are now anchored popovers: `openNear()` positions the card below/above the trigger button, clamped to the window, with a light backdrop that closes on outside click; the two settings buttons sit in a spaced `.btn-col`. SPEC gained W-42.
+- **What I kept / changed:** Kept the centered fallback when no trigger exists; all three modal types (edit, confirm, master-password) use the same anchored behavior.
+- **Observations:** Screenshots weren't readable from the sandbox, so implemented from the text description. Helped: one `openNear` helper covers all modals; `makeBtn` now passes the clicked button as anchor. 11/11 JS tests still pass; no Rust changes (37 passing).
+
+---
+
+## Session 13 — 2026-12-01 — password generator in account form (W-43)
+
+- **Task given to the AI:** Add a dropdown next to the eye button in the add/edit account form that generates a password, with checkboxes for symbols/lowercase/uppercase/numbers (at least one required) and a length slider.
+- **What the AI produced:** 🎲 button next to 👁 opens a dropdown with 4 charset checkboxes, a length slider (8–64, default 20), and Generate; the generator is a pure exported `generatePassword()` using `crypto.getRandomValues`, guaranteeing at least one char from each selected set, clamped length, and null when nothing is selected (the UI also blocks unchecking the last box, with a toast). 4 new unit tests.
+- **What I kept / changed:** Kept as requested; slider range 8–64 chosen as reasonable.
+- **Observations:** Helped: generator is pure and fully unit-tested (length, charset membership, inclusion of each selected set, uniqueness across calls, null-on-empty); `crypto.getRandomValues` is available both in the webview and in Node, so tests run the same code. 15/15 JS tests pass; Rust unchanged (37). No backend changes needed — generation is client-side and the password is stored via the existing encrypted path.
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>

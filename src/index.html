@@ -71,6 +71,20 @@
       <input id="f-user" type="text" placeholder="Username / email" />
       <div class="pw-row">
         <input id="f-pass" type="password" placeholder="Password" autocomplete="new-password" />
+        <div class="gen-wrap">
+          <button id="f-gen-btn" type="button" title="Generate password">🎲</button>
+          <div id="gen-menu" class="gen-menu hidden">
+            <label class="radio"><input type="checkbox" id="g-lower" checked /> Lowercase (a–z)</label>
+            <label class="radio"><input type="checkbox" id="g-upper" checked /> Uppercase (A–Z)</label>
+            <label class="radio"><input type="checkbox" id="g-num" checked /> Numbers (0–9)</label>
+            <label class="radio"><input type="checkbox" id="g-sym" /> Symbols (!@#$%^&amp;*…)</label>
+            <label class="slider-row">Length
+              <input id="g-len" type="range" min="8" max="64" step="1" value="20" />
+              <span id="g-len-val">20</span>
+            </label>
+            <button id="g-go" class="primary">Generate</button>
+          </div>
+        </div>
         <button id="f-pass-toggle" type="button" title="Show password">👁</button>
       </div>
       <input id="f-url" type="text" placeholder="URL (optional)" />
