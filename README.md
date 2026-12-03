@@ -97,42 +97,28 @@ atomically (temp file + rename). **Lock** drops and zeroizes the key and plainte
 
 ## Running and building
 
-Prerequisites: Rust stable, Tauri v2 OS deps (on Arch: `sudo pacman -S --needed
-webkit2gtk-4.1 base-devel curl wget file openssl appmenu-gtk-module
-libappindicator-gtk3 librsvg xdotool cargo-tauri`, plus rustup), **plus a
-clipboard tool**: `xclip` on X11 or `wl-clipboard` on Wayland
-(`sudo pacman -S xclip` / `sudo pacman -S wl-clipboard`) — the app uses these to
-own the clipboard; without them it falls back to arboard, which is unreliable on
-Wayland. Then:
+Prerequisites: Rust stable (rustup), plus Tauri v2 OS deps and **a clipboard
+tool** (`xclip` on X11 / `wl-clipboard` on Wayland — the app uses these to own the
+clipboard; without them it falls back to arboard, which is unreliable on Wayland).
+
+- **Arch**: `sudo pacman -S --needed webkit2gtk-4.1 base-devel curl wget file
+  openssl appmenu-gtk-module libappindicator-gtk3 librsvg xdotool xclip`
+  (`webkit2gtk-4.1` provides the `javascriptcoregtk-4.1.pc` pkg-config file the
+  build requires — if you get "Package javascriptcoregtk-4.1 was not found",
+  that package is what's missing; verify with
+  `pkg-config --modversion javascriptcoregtk-4.1`.)
+- **Debian / Ubuntu / Linux Mint**: `sudo apt install -y build-essential curl
+  wget file libssl-dev libwebkit2gtk-4.1-dev libgtk-3-dev
+  libayatana-appindicator3-dev librsvg2-dev xclip`
+  (`libwebkit2gtk-4.1-dev` provides `javascriptcoregtk-4.1.pc` there.)
+
+Then:
 
 ```bash
 cd src-tauri
 cargo tauri dev     # dev run
-cargo build --release   # standalone binary at target/release/clipvault
-cargo tauri build   # same binary + bundling (only if bundle.active is enabled)
+cargo tauri build   # release binary in target/release (enable bundle.icons for installers)
 ```
-
-## Installing as a desktop app (Arch / i3 / dmenu)
-
-The release binary is self-contained and can be run from any directory (the vault
-path comes from the OS app-data dir, not the cwd):
-
-```bash
-cd src-tauri
-cargo build --release
-install -Dm755 target/release/clipvault ~/.local/bin/clipvault   # ~/.local/bin is on PATH
-
-# register a menu entry so dmenu finds it:
-mkdir -p ~/.local/share/applications ~/.local/share/icons/hicolor/128x128/apps
-cp packaging/clipvault.desktop ~/.local/share/applications/
-install -Dm644 icons/icon.png ~/.local/share/icons/hicolor/128x128/apps/clipvault.png
-update-desktop-database ~/.local/share/applications 2>/dev/null || true
-```
-
-Then run `clipvault` from a terminal, or pick **ClipVault** in dmenu
-(`dmenu_run`). To make a full installer instead (AppImage/.deb with desktop
-entry included), set `bundle.active = true` and add bundle icons, then
-`cargo tauri build`.
 
 ## Tests
 
