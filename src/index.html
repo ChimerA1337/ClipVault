@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClipVault</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <section id="lock-screen">
+    <h1 id="lock-title">Unlock ClipVault</h1>
+    <p class="hint">Your vault is encrypted on disk. Enter the master password to open it.</p>
+    <div class="pw-row">
+      <input id="master-password" type="password" placeholder="Master password" autocomplete="current-password" />
+      <button id="master-toggle" type="button" title="Show password"><svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 8s2.5-4.5 7-4.5S15 8 15 8s-2.5 4.5-7 4.5S1 8 1 8z"/><circle cx="8" cy="8" r="2"/></svg></button>
+    </div>
+    <div id="confirm-row">
+      <input id="master-confirm" type="password" placeholder="Confirm master password" autocomplete="new-password" />
+    </div>
+    <button id="unlock-btn" class="primary">Unlock</button>
+    <button id="skip-pw-btn" class="link hidden">Continue without a master password</button>
+    <p id="lock-error" class="error"></p>
+  </section>
+
+  <section id="main-screen" class="hidden">
+    <header>
+      <input id="search" type="search" placeholder="Search accounts…" />
+      <button id="add-btn" class="primary" title="Add account">+</button>
+      <button id="settings-btn" title="Settings"><svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="2" y1="4" x2="14" y2="4"/><circle cx="6" cy="4" r="1.7" fill="currentColor" stroke="none"/><line x1="2" y1="8" x2="14" y2="8"/><circle cx="10" cy="8" r="1.7" fill="currentColor" stroke="none"/><line x1="2" y1="12" x2="14" y2="12"/><circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg></button>
+      <button id="logout-btn" title="Log out">Log out</button>
+    </header>
+    <ul id="account-list"></ul>
+    <footer>
+      <label>Clear clipboard after <input id="ttl" type="number" min="0" max="3600" /> s</label>
+      <button id="ttl-save">Save</button>
+      <label class="radio ttl-off"><input type="checkbox" id="ttl-off" /> Don't auto-clear clipboard</label>
+    </footer>
+  </section>
+
+  <section id="settings-screen" class="hidden">
+    <header class="sub">
+      <button id="back-btn">← Back</button>
+      <h2>Settings</h2>
+    </header>
+    <div class="settings-body">
+      <h3>Master password</h3>
+      <p id="mp-status" class="hint"></p>
+      <div class="btn-col">
+        <button id="mp-set-btn">Set master password</button>
+        <button id="mp-remove-btn" class="danger hidden">Remove master password</button>
+      </div>
+      <h3>Theme</h3>
+      <label class="radio"><input type="radio" name="theme" value="light" /> Light</label>
+      <label class="radio"><input type="radio" name="theme" value="dark" /> Dark</label>
+      <label class="radio"><input type="radio" name="theme" value="system" /> System</label>
+      <h3>Font size</h3>
+      <div class="font-row">
+        <input id="font-size" type="number" min="10" max="42" step="1" />
+        <button id="font-save" class="primary">Apply</button>
+      </div>
+      <p class="hint">Range: 10–42 px. Scales all text and buttons.</p>
+      <h3>Window</h3>
+      <label class="radio"><input type="checkbox" id="always-on-top" /> Always on top (for a small detached window)</label>
+      <p class="hint">The window is freely resizable (down to a small panel) and can be fullscreened or half-screened with your window manager.</p>
+    </div>
+  </section>
+
+  <div id="modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <h2 id="form-title">Add account</h2>
+      <input id="f-name" type="text" placeholder="Name (e.g. GitHub)" />
+      <input id="f-user" type="text" placeholder="Username / email" />
+      <div class="pw-row">
+        <input id="f-pass" type="password" placeholder="Password" autocomplete="new-password" />
+        <div class="gen-wrap">
+          
+          <button id="f-gen-btn" type="button" title="Generate password"><svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="1.5" width="13" height="13" rx="3"/><circle cx="5" cy="5" r="1.2" fill="currentColor" stroke="none"/><circle cx="11" cy="5" r="1.2" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="1.2" fill="currentColor" stroke="none"/><circle cx="5" cy="11" r="1.2" fill="currentColor" stroke="none"/><circle cx="11" cy="11" r="1.2" fill="currentColor" stroke="none"/></svg></button>
+          <div id="gen-menu" class="gen-menu hidden">
+            <label class="radio"><input type="checkbox" id="g-lower" checked /> Lowercase (a–z)</label>
+            <label class="radio"><input type="checkbox" id="g-upper" checked /> Uppercase (A–Z)</label>
+            <label class="radio"><input type="checkbox" id="g-num" checked /> Numbers (0–9)</label>
+            <label class="radio"><input type="checkbox" id="g-sym" /> Symbols (!@#$%^&amp;*…)</label>
+            <label class="slider-row">Length
+              <input id="g-len" type="range" min="8" max="64" step="1" value="20" />
+              <span id="g-len-val">20</span>
+            </label>
+            <button id="g-go" class="primary">Generate</button>
+          </div>
+        </div>
+        <button id="f-pass-toggle" type="button" title="Show password"><svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 8s2.5-4.5 7-4.5S15 8 15 8s-2.5 4.5-7 4.5S1 8 1 8z"/><circle cx="8" cy="8" r="2"/></svg></button>
+      </div>
+      <input id="f-url" type="text" placeholder="URL (optional)" />
+      <textarea id="f-notes" placeholder="Notes (optional)" rows="2"></textarea>
+      <div class="modal-actions">
+        <button id="save-btn" class="primary">Save</button>
+        <button id="cancel-btn">Cancel</button>
+      </div>
+      <p id="form-error" class="error"></p>
+    </div>
+  </div>
+
+  <div id="confirm-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <h2 id="confirm-title">Are you sure?</h2>
+      <p id="confirm-msg"></p>
+      <div class="modal-actions">
+        <button id="confirm-yes" class="danger">Delete</button>
+        <button id="confirm-no">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="mp-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <h2>Set master password</h2>
+      <div class="pw-row">
+        <input id="mp-new" type="password" placeholder="New master password" autocomplete="new-password" />
+        <button id="mp-new-toggle" type="button" title="Show password"><svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 8s2.5-4.5 7-4.5S15 8 15 8s-2.5 4.5-7 4.5S1 8 1 8z"/><circle cx="8" cy="8" r="2"/></svg></button>
+      </div>
+      <input id="mp-confirm" type="password" placeholder="Confirm new master password" autocomplete="new-password" />
+      <div class="modal-actions">
+        <button id="mp-save" class="primary">Save</button>
+        <button id="mp-cancel">Cancel</button>
+      </div>
+      <p id="mp-error" class="error"></p>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+  <script type="module" src="main.js"></script>
+</body>
+</html>
