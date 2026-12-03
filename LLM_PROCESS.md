@@ -291,6 +291,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 37 — 2026-12-01 — input scrollbars, direct Edit button, keyboard-aware settings, boxed generator steppers
+
+- **Task given to the AI:** User: inputs are still scrollable; remove the Edit dropdown (only one option — make Edit go straight to the form); add more room in settings for the master-password card — ideally scroll up just enough to show Save/Cancel based on keyboard height; make the generator's −/+ length buttons bigger, boxed, red outline for minus and green for plus.
+- **What the AI produced:** (1) `scrollEnabled={false}` on every single-line TextInput (lock screen, search, settings numbers, master-password fields, account form name/username/password/URL) — the Android scrollbar thumb can no longer appear; the multiline notes field keeps scrolling by design. (2) AccountRow's Edit ▾ popover removed entirely (Popover import, menu state, measureInWindow) — Edit now calls `onEdit(account)` directly; Popover remains only for the 🎲 generator menu. W-28 marked Superseded in SPEC. (3) SettingsScreen now listens to keyboard show/hide, stores `endCoordinates.height`, adds it to the ScrollView's paddingBottom (Android; iOS already resizes via KeyboardAvoidingView) and calls `scrollToEnd({animated:true})` on keyboard show and on each master-password input focus — so the card scrolls up exactly enough to put Save/Cancel above the keyboard; `keyboardShouldPersistTaps="handled"` so taps on buttons still register. (4) Generator steppers are now fs*1.7 square boxes with 2px borders — minus in `t.danger` (red), plus in new `t.ok` (green) palette key — bold fs*0.95 glyphs. SPEC log row 12. Pushed to `mobile/expo`.
+- **What I kept / changed:** All four as asked; no logic changes, UI-only round. ui.test.js unaffected (it never touched the Edit popover).
+- **Observations:** The persistent scrollbar on Android single-line inputs is the horizontal overflow thumb — `scrollEnabled={false}` is the definitive switch for it; fixed heights alone didn't suppress it.
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>

@@ -1,9 +1,9 @@
 // Settings page: theme (light/dark/system, default system), font size (default
 // 22), clipboard TTL + disable checkbox, auto-lock timer, master password
 // add/change/remove (W-04). Buttons scale with font size (no button-size option).
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-  KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput,
+  Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput,
   TouchableOpacity, View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -24,6 +24,17 @@ export default function SettingsScreen({ onBack, onToast }) {
   const [mpNew, setMpNew] = useState("");
   const [mpConfirm, setMpConfirm] = useState("");
   const [mpError, setMpError] = useState("");
+  const scrollRef = useRef(null);
+  const [kbH, setKbH] = useState(0); // keyboard height — master-password card scrolls just above it
+
+  useEffect(() => {
+    const show = Keyboard.addListener(Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow", (e) => {
+      setKbH(e.endCoordinates.height);
+      scrollRef.current?.scrollToEnd({ animated: true }); // reveal Save/Cancel above the keyboard
+    });
+    const hide = Keyboard.addListener(Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide", () => setKbH(0));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
 
   const master = hasMaster();
   const styles = makeStyles(t, fs);
@@ -79,7 +90,11 @@ export default function SettingsScreen({ onBack, onToast }) {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 56, paddingBottom: 160 }}>
+      <ScrollView
+        ref={scrollRef}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ padding: 16, paddingTop: 56, paddingBottom: 160 + (Platform.OS === "ios" ? 0 : kbH) }}
+      >
         <View style={styles.header}>
           <TouchableOpacity onPress={onBack} testID="back-btn" style={styles.backBtn} hitSlop={12}>
             <Ionicons name="arrow-back" size={fs * 1.35} color={t.text} />
@@ -95,7 +110,7 @@ export default function SettingsScreen({ onBack, onToast }) {
         <Text style={styles.h3}>Font size ({MIN_FONT_SIZE}–{MAX_FONT_SIZE} px) — buttons scale with it</Text>
         <View style={styles.row}>
           <TextInput style={styles.numInput} keyboardType="numeric" value={fontSize}
-            onChangeText={setFontSize} testID="font-size" />
+            onChangeText={setFontSize} scrollEnabled={false} testID="font-size" />
           <TouchableOpacity style={styles.smallBtn} onPress={() => applyNumber(fontSize, setFontSize, "fontSize", MAX_FONT_SIZE)} testID="font-apply">
             <Text style={styles.smallBtnText}>Apply</Text>
           </TouchableOpacity>
@@ -105,7 +120,7 @@ export default function SettingsScreen({ onBack, onToast }) {
         <View style={styles.row}>
           <Text style={styles.checkText}>Clear after</Text>
           <TextInput style={styles.numInput} keyboardType="numeric" value={ttlOff ? "0" : ttl}
-            onChangeText={setTtl} editable={!ttlOff} testID="ttl" />
+            onChangeText={setTtl} editable={!ttlOff} scrollEnabled={false} testID="ttl" />
           <Text style={styles.checkText}>s</Text>
           <TouchableOpacity style={styles.smallBtn} onPress={() => applyNumber(ttlOff ? 0 : ttl, setTtl, "ttl", MAX_CLIPBOARD_TTL)} testID="ttl-save">
             <Text style={styles.smallBtnText}>Save</Text>
@@ -123,7 +138,7 @@ export default function SettingsScreen({ onBack, onToast }) {
         <Text style={styles.h3}>Auto-lock after idle (0 = off, max {MAX_AUTO_LOCK}s)</Text>
         <View style={styles.row}>
           <TextInput style={styles.numInput} keyboardType="numeric" value={autoLock}
-            onChangeText={setAutoLock} testID="autolock" />
+            onChangeText={setAutoLock} scrollEnabled={false} testID="autolock" />
           <Text style={styles.checkText}>s</Text>
           <TouchableOpacity style={styles.smallBtn} onPress={() => applyNumber(autoLock, setAutoLock, "autoLockSecs", MAX_AUTO_LOCK)} testID="autolock-save">
             <Text style={styles.smallBtnText}>Save</Text>
@@ -158,14 +173,17 @@ export default function SettingsScreen({ onBack, onToast }) {
             </Text>
             {mpModal.mode !== "set" ? (
               <TextInput style={styles.input} placeholder="Current master password" placeholderTextColor={t.muted}
-                secureTextEntry value={mpOld} onChangeText={setMpOld} testID="mp-old" />
+                secureTextEntry value={mpOld} onChangeText={setMpOld} scrollEnabled={false}
+                onFocus={() => scrollRef.current?.scrollToEnd({ animated: true })} testID="mp-old" />
             ) : null}
             {mpModal.mode !== "remove" ? (
               <>
                 <TextInput style={styles.input} placeholder="New master password" placeholderTextColor={t.muted}
-                  secureTextEntry value={mpNew} onChangeText={setMpNew} testID="mp-new" />
+                  secureTextEntry value={mpNew} onChangeText={setMpNew} scrollEnabled={false}
+                  onFocus={() => scrollRef.current?.scrollToEnd({ animated: true })} testID="mp-new" />
                 <TextInput style={styles.input} placeholder="Confirm new master password" placeholderTextColor={t.muted}
-                  secureTextEntry value={mpConfirm} onChangeText={setMpConfirm} testID="mp-confirm" />
+                  secureTextEntry value={mpConfirm} onChangeText={setMpConfirm} scrollEnabled={false}
+                  onFocus={() => scrollRef.current?.scrollToEnd({ animated: true })} testID="mp-confirm" />
               </>
             ) : null}
             <Text style={styles.error}>{mpError}</Text>

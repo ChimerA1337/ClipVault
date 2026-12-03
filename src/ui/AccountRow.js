@@ -1,22 +1,17 @@
 // Account row: info + equal-width action button grid wrapping downward (W-30).
-// Buttons: Copy Password, Copy Username/Email, Edit ▾ (popover with Edit),
-// Delete. The popover closes on outside tap (W-35). Password reveal lives
-// only as the eye toggle in the edit form — never on the row (W-29).
-import { useRef, useState } from "react";
-import { Dimensions, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+// Buttons: Copy Password, Copy Username/Email, Edit (goes straight to the edit
+// form — a dropdown with a single entry would be noise, W-28), Delete.
+// Password reveal lives only as the eye toggle in the edit form (W-29).
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useVault } from "../viewmodel/VaultContext";
 import { copyLabelFor } from "../model";
 import { usePalette } from "./theme";
-import Popover from "./Popover";
 
 export default function AccountRow({ account, onEdit, onToast }) {
   const { copySecret, deleteAccount, settings } = useVault();
   const t = usePalette(settings.theme);
   const fs = settings.fontSize;
-  const [menu, setMenu] = useState(null); // {x, y, h, up}
-  const editRef = useRef(null);
-
   async function copy(name, usernameOnly) {
     try {
       const ttl = await copySecret(name, usernameOnly);
@@ -26,14 +21,7 @@ export default function AccountRow({ account, onEdit, onToast }) {
     }
   }
 
-  function openMenu() {
-    editRef.current?.measureInWindow((x, y, w, h) => {
-      setMenu({ x, y, h, up: y > Dimensions.get("window").height * 0.5 });
-    });
-  }
-
   async function remove() {
-    setMenu(null);
     try {
       await deleteAccount(account.name);
       onToast(`Deleted ${account.name}`);
@@ -61,27 +49,13 @@ export default function AccountRow({ account, onEdit, onToast }) {
         <TouchableOpacity style={styles.actionBtn} onPress={() => copy(account.name, true)} testID={`copy-user-${account.name}`}>
           <Text style={styles.actionText}>{label}</Text>
         </TouchableOpacity>
-        <TouchableOpacity ref={editRef} style={styles.actionBtn} onPress={openMenu} testID={`edit-${account.name}`}>
-          <Text style={styles.actionText}>Edit ▾</Text>
+        <TouchableOpacity style={styles.actionBtn} onPress={() => onEdit(account)} testID={`edit-${account.name}`}>
+          <Text style={styles.actionText}>Edit</Text>
         </TouchableOpacity>
         <TouchableOpacity style={[styles.actionBtn, styles.danger]} onPress={remove} testID={`del-${account.name}`}>
           <Ionicons name="trash" size={fs * 0.8} color={t.danger} />
         </TouchableOpacity>
       </View>
-      <Popover
-        visible={menu !== null}
-        onClose={() => setMenu(null)}
-        x={menu?.x || 8}
-        y={menu?.y || 8}
-        height={menu?.h || 40}
-        up={menu?.up}
-        width={220}
-        t={t}
-      >
-        <TouchableOpacity style={styles.menuItem} onPress={() => { setMenu(null); onEdit(account); }}>
-          <Text style={styles.actionText}>Edit account</Text>
-        </TouchableOpacity>
-      </Popover>
     </View>
   );
 }
@@ -102,6 +76,5 @@ function makeStyles(t, fs) {
     primaryText: { color: "#fff", fontSize: fs * 0.62, fontWeight: "600" },
     actionText: { color: t.text, fontSize: fs * 0.62 },
     danger: { borderColor: t.danger },
-    menuItem: { padding: 10, borderBottomWidth: 1, borderBottomColor: t.border },
   });
 }

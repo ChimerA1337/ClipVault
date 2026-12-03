@@ -81,13 +81,13 @@ export default function AccountFormScreen({ onDone, onToast }) {
           <Text style={styles.title}>{editing ? "Edit account" : "Add account"}</Text>
         </View>
         <TextInput style={styles.input} placeholder="Name" placeholderTextColor={t.muted} value={form.name}
-          onChangeText={(v) => setForm({ ...form, name: v })} testID="f-name" />
+          onChangeText={(v) => setForm({ ...form, name: v })} scrollEnabled={false} testID="f-name" />
         <TextInput style={styles.input} placeholder="Username / email" placeholderTextColor={t.muted} value={form.username}
-          onChangeText={(v) => setForm({ ...form, username: v })} testID="f-user" />
+          onChangeText={(v) => setForm({ ...form, username: v })} scrollEnabled={false} testID="f-user" />
         <View style={styles.pwRow}>
           <TextInput style={[styles.input, { flex: 1, marginBottom: 0, textAlignVertical: "center" }]} placeholder={editing ? "Leave blank to keep current password" : "Password"}
             placeholderTextColor={t.muted} secureTextEntry={!show} value={form.password}
-            onChangeText={(v) => setForm({ ...form, password: v })} testID="f-pass" />
+            onChangeText={(v) => setForm({ ...form, password: v })} scrollEnabled={false} testID="f-pass" />
           <TouchableOpacity onPress={() => setShow((s) => !s)} testID="f-eye" style={styles.miniBtn}>
             <Ionicons name={show ? "eye-off" : "eye"} size={fs * 0.9} color={t.muted} />
           </TouchableOpacity>
@@ -96,7 +96,7 @@ export default function AccountFormScreen({ onDone, onToast }) {
           </TouchableOpacity>
         </View>
         <TextInput style={styles.input} placeholder="URL (optional)" placeholderTextColor={t.muted} value={form.url}
-          onChangeText={(v) => setForm({ ...form, url: v })} testID="f-url" />
+          onChangeText={(v) => setForm({ ...form, url: v })} scrollEnabled={false} testID="f-url" />
         <TextInput style={[styles.input, { minHeight: fs * 2.6 }]} placeholder="Notes (optional)" placeholderTextColor={t.muted}
           multiline value={form.notes} onChangeText={(v) => setForm({ ...form, notes: v })} testID="f-notes" />
         <Text style={styles.error}>{error}</Text>
@@ -123,8 +123,14 @@ export default function AccountFormScreen({ onDone, onToast }) {
         <View style={styles.sliderRow}>
           <Text style={styles.checkText}>Length {len}</Text>
           <View style={styles.sliderBtns}>
-            <TouchableOpacity onPress={() => setLen(Math.max(MIN_PW_LEN, len - 1))} testID="g-len-down"><Text style={styles.sliderBtn}>−</Text></TouchableOpacity>
-            <TouchableOpacity onPress={() => setLen(Math.min(MAX_PW_LEN, len + 1))} testID="g-len-up"><Text style={styles.sliderBtn}>+</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => setLen(Math.max(MIN_PW_LEN, len - 1))} testID="g-len-down"
+              style={[styles.lenBtn, { borderColor: t.danger }]}>
+              <Text style={[styles.lenBtnText, { color: t.danger }]}>−</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => setLen(Math.min(MAX_PW_LEN, len + 1))} testID="g-len-up"
+              style={[styles.lenBtn, { borderColor: t.ok }]}>
+              <Text style={[styles.lenBtnText, { color: t.ok }]}>+</Text>
+            </TouchableOpacity>
           </View>
         </View>
         <TouchableOpacity style={styles.genBtn} onPress={generate} testID="g-go">
@@ -153,7 +159,11 @@ function makeStyles(t, fs) {
     checkText: { color: t.text, fontSize: fs * 0.68 },
     sliderRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 8 },
     sliderBtns: { flexDirection: "row", gap: 10 },
-    sliderBtn: { color: t.accent, fontSize: fs * 0.9, paddingHorizontal: 6 },
+    lenBtn: {
+      width: fs * 1.7, height: fs * 1.7, borderRadius: 8, borderWidth: 2,
+      alignItems: "center", justifyContent: "center", backgroundColor: t.panel,
+    },
+    lenBtnText: { fontSize: fs * 0.95, fontWeight: "700" },
     genBtn: { backgroundColor: t.accent, borderRadius: 6, paddingVertical: 9, alignItems: "center", marginTop: 10 },
     genBtnText: { color: "#fff", fontWeight: "600", fontSize: fs * 0.68 },
     error: { color: t.danger, minHeight: 18, marginTop: 4, fontSize: fs * 0.62 },

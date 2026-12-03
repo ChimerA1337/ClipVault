@@ -33,6 +33,7 @@ export default function HomeScreen() {
           placeholderTextColor={t.muted}
           value={query}
           onChangeText={setQuery}
+          scrollEnabled={false}
           testID="search"
         />
         <TouchableOpacity style={styles.iconBtn} onPress={() => { setEditing(null); setView("account"); }} testID="add-btn">

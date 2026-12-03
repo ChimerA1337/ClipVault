@@ -61,6 +61,7 @@ export default function LockScreen() {
           onChangeText={setMaster}
           onSubmitEditing={submit}
           editable={!busy}
+          scrollEnabled={false}
           testID="master-input"
         />
         <TouchableOpacity onPress={() => setShow((s) => !s)} testID="master-eye" style={styles.eyeBtn}>
@@ -77,6 +78,7 @@ export default function LockScreen() {
           onChangeText={setConfirm}
           onSubmitEditing={submit}
           editable={!busy}
+          scrollEnabled={false}
           testID="master-confirm"
         />
       ) : null}
