@@ -174,6 +174,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 17 — 2026-12-01 — popups cut off at small resolutions (W-47)
+
+- **Task given to the AI:** At smaller resolutions the popup menu gets cut off; make it pop at the top or adapt to screen size.
+- **What the AI produced:** Root cause: the generator menu was `position: absolute` inside the modal card, which has `overflow-y: auto` — so the card clipped it, and at small heights it dropped off-window. Fix: one shared `placeNear()` helper now positions both modal cards and the generator menu `position: fixed`; popups open below the trigger, flip above it when there's no room, clamp to the window edges (min 8px), get a dynamic `max-height` (window − 16px) with internal scrolling. SPEC gained W-47.
+- **What I kept / changed:** User accepted "adapts to screen size" over a fixed top placement — flipping + clamping does that.
+- **Observations:** The screenshot wasn't readable from the sandbox this time, so the diagnosis came from the CSS structure (overflow clipping was certain). Learned from session 16: never batch a file edit with the copy-to-repo command — this push was done as a separate verified step. 15/15 JS tests pass.
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>

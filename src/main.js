@@ -278,30 +278,35 @@ async function init() {
     return b;
   }
 
-  function openNear(overlay, trigger) {
-    overlay.classList.remove("hidden");
-    const card = overlay.querySelector(".modal-card");
-    card.style.visibility = "hidden";
-    card.style.left = "";
-    card.style.top = "";
-    const cw = card.offsetWidth;
-    const ch = card.offsetHeight;
+  function placeNear(el, trigger) {
+    el.style.visibility = "hidden";
+    el.style.maxHeight = `${Math.max(120, window.innerHeight - 16)}px`;
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
     let left;
     let top;
     if (trigger && trigger.getBoundingClientRect) {
       const r = trigger.getBoundingClientRect();
-      left = Math.min(Math.max(8, r.left + r.width / 2 - cw / 2), window.innerWidth - cw - 8);
+      left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), Math.max(8, window.innerWidth - w - 8));
       top = r.bottom + 8;
-      if (top + ch > window.innerHeight - 8) {
-        top = Math.max(8, r.top - ch - 8);
+      if (top + h > window.innerHeight - 8) {
+        top = r.top - h - 8;
+      }
+      if (top < 8) {
+        top = Math.max(8, (window.innerHeight - h) / 2);
       }
     } else {
-      left = Math.max(8, (window.innerWidth - cw) / 2);
-      top = Math.max(8, (window.innerHeight - ch) / 3);
+      left = Math.max(8, (window.innerWidth - w) / 2);
+      top = Math.max(8, (window.innerHeight - h) / 3);
     }
-    card.style.left = `${left}px`;
-    card.style.top = `${top}px`;
-    card.style.visibility = "";
+    el.style.left = `${left}px`;
+    el.style.top = `${top}px`;
+    el.style.visibility = "";
+  }
+
+  function openNear(overlay, trigger) {
+    overlay.classList.remove("hidden");
+    placeNear(overlay.querySelector(".modal-card"), trigger);
   }
 
   function renderAccounts() {
@@ -556,7 +561,9 @@ async function init() {
   els.mpNewToggle.addEventListener("click", () => togglePw(els.mpNew, els.mpNewToggle));
   els.fGenBtn.addEventListener("click", (e) => {
     e.stopPropagation();
+    const willOpen = els.genMenu.classList.contains("hidden");
     els.genMenu.classList.toggle("hidden");
+    if (willOpen) placeNear(els.genMenu, els.fGenBtn);
   });
   [els.gLower, els.gUpper, els.gNum, els.gSym].forEach((cb) => {
     cb.addEventListener("change", () => {

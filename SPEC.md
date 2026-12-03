@@ -63,6 +63,7 @@ These instructions govern any AI agent (or human) editing this file:
 | W-44 | Icon buttons shall use inline SVG icons (Font Awesome-style, vendored — no CDN/emoji), and every checkbox row shall left-align the checkbox with its text beside it. | In progress | eye/eye-off, dice, sliders SVGs; radio rows use a grid with the checkbox flush left and the text following it. |
 | W-45 | When the vault has no master password, the "Log out" button shall be hidden (locking is meaningless then), so the lock screen is never shown unprompted. | In progress | `refresh()` toggles the button via `has_master_password`. |
 | W-46 | The user shall be able to disable the clipboard auto-clear timer altogether via a "Don't auto-clear clipboard" checkbox (TTL=0), reflected on load. | In progress | Footer checkbox; backend `clear_delay(0)` = no timer (already tested). |
+| W-47 | All popups (modals, generator menu) shall adapt to the window size: anchored near the trigger, flipped upward when there is no room below, clamped to the window edges, and internally scrollable when too tall — never clipped at small resolutions. | In progress | Shared `placeNear()` helper; gen-menu is now `position: fixed` so the modal card's `overflow` can't clip it. |
 
 ## End-of-session update log
 
@@ -84,3 +85,4 @@ These instructions govern any AI agent (or human) editing this file:
 | 14 | 2026-12-01 | Added W-44/W-45: emoji buttons replaced with inline SVG icons (eye, eye-off, dice, sliders); checkbox rows left-align boxes / right-align labels; "Log out" hidden when no master password is set (fixes the lock-screen-after-logout bug). JS tests 15 passing; Rust unchanged (37). |
 | 15 | 2026-12-01 | Fixed checkbox alignment properly (grid rows: checkbox flush left, text right; base input padding no longer offsets them). Added W-46: "Don't auto-clear clipboard" checkbox (TTL=0 disables the timer). JS tests 15 passing; Rust unchanged (37). |
 | 16 | 2026-12-01 | W-44 adjusted per user: every checkbox and its text are now simply left-aligned (grid rows, no right alignment). No code-behavior change. |
+| 17 | 2026-12-01 | Added W-47: popups adapt to small windows — shared `placeNear()` clamps/flips (upward when no room below), caps height with internal scroll; generator menu moved to `position: fixed` so the modal card can no longer clip it. JS tests 15 passing. |

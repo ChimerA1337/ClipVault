@@ -320,6 +320,10 @@ select:focus {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
 }
 
+.modal-overlay {
+  overflow: hidden;
+}
+
 .btn-col {
   display: flex;
   flex-direction: column;
@@ -354,11 +358,11 @@ select:focus {
 }
 
 .gen-menu {
-  position: absolute;
-  right: 0;
-  top: calc(100% + var(--space-1));
-  z-index: 60;
+  position: fixed;
+  z-index: 70;
   width: 16em;
+  max-height: 60vh;
+  overflow-y: auto;
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 0.5em;
