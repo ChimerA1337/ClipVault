@@ -108,8 +108,31 @@ Wayland. Then:
 ```bash
 cd src-tauri
 cargo tauri dev     # dev run
-cargo tauri build   # release binary in target/release (enable bundle.icons for installers)
+cargo build --release   # standalone binary at target/release/clipvault
+cargo tauri build   # same binary + bundling (only if bundle.active is enabled)
 ```
+
+## Installing as a desktop app (Arch / i3 / dmenu)
+
+The release binary is self-contained and can be run from any directory (the vault
+path comes from the OS app-data dir, not the cwd):
+
+```bash
+cd src-tauri
+cargo build --release
+install -Dm755 target/release/clipvault ~/.local/bin/clipvault   # ~/.local/bin is on PATH
+
+# register a menu entry so dmenu finds it:
+mkdir -p ~/.local/share/applications ~/.local/share/icons/hicolor/128x128/apps
+cp packaging/clipvault.desktop ~/.local/share/applications/
+install -Dm644 icons/icon.png ~/.local/share/icons/hicolor/128x128/apps/clipvault.png
+update-desktop-database ~/.local/share/applications 2>/dev/null || true
+```
+
+Then run `clipvault` from a terminal, or pick **ClipVault** in dmenu
+(`dmenu_run`). To make a full installer instead (AppImage/.deb with desktop
+entry included), set `bundle.active = true` and add bundle icons, then
+`cargo tauri build`.
 
 ## Tests
 

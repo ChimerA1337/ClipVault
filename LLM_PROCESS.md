@@ -183,6 +183,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 18 — 2026-12-01 — dmenu/desktop integration instructions
+
+- **Task given to the AI:** How to add the app to dmenu on Arch/i3; is there a standalone executable so `cargo tauri dev` from the right directory isn't needed?
+- **What the AI produced:** Confirmed the release binary is standalone (vault path comes from the OS app-data dir, not cwd). Added `packaging/clipvault.desktop` to the repo and a README section with the exact install commands (`cargo build --release`, install binary to `~/.local/bin`, install desktop file + icon, `update-desktop-database`), plus a note on enabling Tauri bundling for AppImage/.deb later.
+- **What I kept / changed:** Kept `bundle.active = false` — manual `.desktop` registration is lighter for a personal utility.
+- **Observations:** No code change; docs + packaging file only. The app was already cwd-independent by design (path via `app.path().app_data_dir()` in `main.rs`).
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>
