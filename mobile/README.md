@@ -32,6 +32,23 @@ npx expo start
 Alternative scaffold instead of this folder:
 `npx create-expo-app@latest ClipVaultMobile` (then port the vault code in).
 
+## Upgrading the Expo SDK (e.g. to SDK 58)
+
+If your Expo Go app is newer than the project (e.g. "Project is incompatible with
+this version of Expo Go"), upgrade the project instead of downgrading the app:
+
+```bash
+cd mobile
+git pull                       # get the bumped package.json
+npx expo install expo@^58     # bump the expo package
+npx expo install --fix         # align react, react-native and all expo-* deps to SDK 58
+npm install
+npx expo start --clear         # clear Metro cache and restart
+```
+
+Then scan the QR again with the same Expo Go. (The reverse — installing an older
+Expo Go — is possible via https://expo.dev/go?sdkVersion=52 but not recommended.)
+
 ## Dependencies & npm audit
 
 `npm install` prints deprecation warnings and an audit summary — that's normal

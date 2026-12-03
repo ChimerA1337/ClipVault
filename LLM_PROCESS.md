@@ -165,6 +165,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 23 — 2026-12-01 — Expo SDK 52 → 58 upgrade
+
+- **Task given to the AI:** User's `npx expo start` works but Expo Go says "Project is incompatible — Expo Go is SDK 58, project is SDK 52". Asked to update the app to SDK 58.
+- **What the AI produced:** Bumped `expo` to `^58.0.0` in `mobile/package.json` and documented the canonical upgrade flow in `mobile/README.md`: `npx expo install expo@^58` → `npx expo install --fix` (aligns react/react-native/expo-* to SDK 58's expected versions, which also fixes the `@expo/vector-icons` version warning) → `npm install` → `npx expo start --clear`. SPEC log row 20. Pushed to `mobile/expo` (PR #2); `main` untouched.
+- **What I kept / changed:** Did not hand-pin react/react-native versions for SDK 58 — `npx expo install --fix` resolves the exact expected versions, which is safer than guessing.
+- **Observations:** Metro started fine and only warned about @expo/vector-icons version — the scaffold itself is healthy; the SDK mismatch was the only blocker. Alternative (downgrade Expo Go via expo.dev/go?sdkVersion=52) documented but not recommended.
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>
