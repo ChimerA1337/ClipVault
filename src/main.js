@@ -1,5 +1,8 @@
 const invoke = (...args) => window.__TAURI__.core.invoke(...args);
 
+const ICON_EYE = '<svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 8s2.5-4.5 7-4.5S15 8 15 8s-2.5 4.5-7 4.5S1 8 1 8z"/><circle cx="8" cy="8" r="2"/></svg>';
+const ICON_EYE_OFF = '<svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 8s2.5-4.5 7-4.5S15 8 15 8s-2.5 4.5-7 4.5S1 8 1 8z"/><circle cx="8" cy="8" r="2"/><line x1="2.5" y1="13.5" x2="13.5" y2="2.5"/></svg>';
+
 export const MAX_TTL = 3600;
 export const MIN_FONT_SIZE = 10;
 export const MAX_FONT_SIZE = 42;
@@ -193,7 +196,7 @@ async function init() {
   function togglePw(input, btn) {
     const show = input.type === "password";
     input.type = show ? "text" : "password";
-    btn.textContent = show ? "🙈" : "👁";
+    btn.innerHTML = show ? ICON_EYE_OFF : ICON_EYE;
   }
 
   function applyTheme(choice) {
@@ -375,7 +378,7 @@ async function init() {
     els.fUrl.value = account ? account.url : "";
     els.fPass.value = "";
     els.fPass.type = "password";
-    els.fPassToggle.textContent = "👁";
+    els.fPassToggle.innerHTML = ICON_EYE;
     els.fPass.placeholder = account ? "Leave blank to keep current password" : "Password";
     els.fNotes.value = "";
     els.formError.textContent = "";
@@ -488,6 +491,8 @@ async function init() {
     const unlocked = await invoke("is_unlocked");
     showScreen(screenFor(unlocked) === "main");
     if (unlocked) {
+      const hasMaster = await invoke("has_master_password");
+      els.logoutBtn.classList.toggle("hidden", !hasMaster);
       accounts = await invoke("list_accounts");
       accounts.sort((a, b) => a.name.localeCompare(b.name));
       renderAccounts();

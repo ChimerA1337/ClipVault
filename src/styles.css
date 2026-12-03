@@ -198,6 +198,7 @@ select:focus {
 .settings-body .radio {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-2);
   padding: var(--space-1) 0;
   cursor: pointer;
@@ -358,6 +359,7 @@ select:focus {
 .gen-menu .radio {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-2);
   padding: var(--space-1) 0;
   font-size: 0.85em;
