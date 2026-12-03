@@ -318,6 +318,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 40 — 2026-12-01 — how to install the app permanently on the phone
+
+- **Task given to the AI:** User asked how to download the app to their phone permanently (Expo Go is only a dev client).
+- **What the AI produced:** Explained the two routes and committed the config for both: (1) EAS Build — `npx eas-cli login` (free expo.dev account) then `npx eas-cli build --platform android --profile preview` produces a downloadable APK (no Android SDK needed on the PC); committed `eas.json` with preview=APK / production=AAB profiles. (2) Local build — JDK 17 + Android SDK, `npx expo prebuild`, `npx expo run:android` over USB. Also set `android.versionCode: 1` and `android.allowBackup: false` in app.json (the SPEC already required the DB to be excluded from Android backups — now it actually is), gitignored `/android` `/ios`, and documented everything in a new README section "Installing on your phone permanently". SPEC log row 15. Pushed to `mobile/expo`.
+- **What I kept / changed:** No app code touched; all native modules used (expo-sqlite, expo-crypto, expo-clipboard, expo-secure-store) are standard Expo SDK packages, so EAS Build compiles them into the APK automatically — no config plugins needed.
+- **Observations:** Each code change needs a fresh EAS build to reach the installed APK; Expo Go stays the fast loop for development. First EAS build takes ~5–15 min (cached afterwards).
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>

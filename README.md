@@ -79,6 +79,33 @@ delete app data. To start over with an empty vault:
   (or phone Settings → Apps → Expo Go → Storage → Clear data), or uninstall Expo Go.
 - Or delete just the DB: the file is `clipvault.db` in the app sandbox.
 
+## Installing on your phone permanently (standalone APK)
+
+Expo Go is only a viewer — to get ClipVault as a real installed app, build a
+standalone APK with EAS Build (free expo.dev account, no Android SDK needed on
+the PC):
+
+```bash
+cd ~/Desktop/expo/ClipVault        # on the mobile/expo branch
+npm install -g eas-cli             # or prefix every command with npx
+npx eas-cli login                  # create/login at expo.dev (free)
+npx eas-cli build --platform android --profile preview
+# wait ~5-15 min, then open the printed URL / scan the QR ON YOUR PHONE,
+# download the .apk, allow "install from unknown sources" for your browser,
+# and install. The app then lives in your app drawer permanently.
+```
+
+`eas.json` is committed: `preview` builds a directly installable APK,
+`production` builds an AAB for the Play Store. Every code change needs a new
+build to reach the installed app (for day-to-day development keep using Expo Go
+as before).
+
+Alternative without the cloud: a local build needs the Android SDK + JDK 17
+(`sudo apt install openjdk-17-jdk`, Android Studio or `sdkmanager`), then
+`ANDROID_HOME=... npx expo prebuild && npx expo run:android` with the phone
+plugged in via USB (USB debugging on). The `/android` and `/ios` folders from
+`prebuild` are gitignored.
+
 ## Security model
 
 - SQLite file lives in the app sandbox; **password columns are always encrypted**
@@ -93,8 +120,8 @@ delete app data. To start over with an empty vault:
   of a stolen DB file (that needs Argon2 — see below).
 - Without a master password the DEK is stored in `meta` (device-local; protects
   the file at rest on this device, not against someone opening the app).
-- `allowBackup` should be disabled / DB excluded from backups on Android;
-  no secrets in logs, git, or docs (`*.db` gitignored).
+- `allowBackup: false` in `app.json`, so the Android backup system excludes the
+  DB; no secrets in logs, git, or docs (`*.db` gitignored).
 - RN has no Node crypto: `expo-crypto` (randomness), `hash.js` (SHA-256/HMAC),
   `aes-js@3.x` (AES-CTR). Argon2 (stronger master-password KDF) / AES-GCM via a
   native module is the dev-build upgrade path (`npx expo prebuild` +
