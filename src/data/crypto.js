@@ -5,7 +5,7 @@
 // KDF: PBKDF2-SHA256, 100k iterations (Argon2 via a native module is the
 // dev-build upgrade path).
 import aesjs from "aes-js";
-import hash from "hash.js";
+import { sha256, hmac, pbkdf2 } from "hash.js";
 
 const te = new TextEncoder();
 const td = new TextDecoder();
@@ -45,15 +45,15 @@ export async function randomDek() {
 }
 
 export function deriveKey(master, saltBytes) {
-  return Uint8Array.from(hash.pbkdf2.sha256(te.encode(master), saltBytes, 100000, 32));
+  return Uint8Array.from(pbkdf2.sha256(te.encode(master), saltBytes, 100000, 32));
 }
 
 function macKey(dek) {
-  return Uint8Array.from(hash.sha256.array(concat(dek, te.encode("mac"))));
+  return Uint8Array.from(sha256().update(concat(dek, te.encode("mac"))).digest());
 }
 
-function hmac(key, data) {
-  return Uint8Array.from(hash.hmac.sha256(key, data));
+function hmacSha256(key, data) {
+  return Uint8Array.from(hmac(sha256, key).update(data).digest());
 }
 
 function timingSafeEqual(a, b) {
@@ -68,14 +68,14 @@ export async function encrypt(dek, plainText) {
   const iv = await randomBytes(16);
   const ctr = new aesjs.ModeOfOperation.ctr(dek, new aesjs.Counter(iv));
   const ct = ctr.encrypt(te.encode(plainText));
-  const tag = hmac(macKey(dek), concat(iv, ct));
+  const tag = hmacSha256(macKey(dek), concat(iv, ct));
   return { iv, payload: concat(ct, tag) };
 }
 
 export function decrypt(iv, payload, dek) {
   const ct = payload.slice(0, -32);
   const tag = payload.slice(-32);
-  const expected = hmac(macKey(dek), concat(iv, ct));
+  const expected = hmacSha256(macKey(dek), concat(iv, ct));
   if (!timingSafeEqual(tag, expected)) {
     throw new Error("decryption failed: wrong key or corrupted data");
   }

@@ -237,6 +237,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 31 — 2026-12-01 — fix hash.js API + testing-library screen stub (found by user's npm test)
+
+- **Task given to the AI:** User's `npm test` run: 18/26 pass; vault tests fail with `hash.sha256.array is not a function` / `hash.pbkdf2 undefined`; UI tests fail with "`render` function has not been called" from the `screen` export.
+- **What the AI produced:** Fixed `src/data/crypto.js` to use hash.js correctly with named imports (`pbkdf2.sha256(pw, salt, iters, len)`, `sha256().update().digest()`, `hmac(sha256, key).update().digest()`); rewrote `src/ui/ui.test.js` to use the queries returned by `render(...)` instead of the `screen` singleton (a stub in the installed @testing-library/react-native version). SPEC log row 6. Pushed to `mobile/expo`.
+- **What I kept / changed:** No behavior change — same constructions (PBKDF2-SHA256 100k, AES-256-CTR + HMAC-SHA256 encrypt-then-MAC), just the correct hash.js call shapes.
+- **Observations:** The sandbox can't run jest, so these were caught by the user's run — good evidence the test suite works. hash.js has no `sha256.array` static and `hmac.sha256(key, msg)` isn't the constructor form; the class-chaining forms are the reliable API.
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>
