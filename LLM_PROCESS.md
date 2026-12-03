@@ -201,6 +201,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 27 — 2026-12-01 — "is SQLite unsafe for passwords?" (storage design decision)
+
+- **Task given to the AI:** Conceptual question: is SQLite unsafe for storing accounts and their passwords in the RN app?
+- **What the AI produced:** Answer: SQLite is a safe storage engine inside the app sandbox (OS blocks other apps); the real risks are plaintext at rest (root/jailbreak/forensics), Android auto-backup leaking app data to Drive, iOS backups, and key handling. Recommendation recorded as SPEC W-16: expo-sqlite for structure, but secrets only as an AES-256-GCM encrypted blob (or per-field encrypted), DEK in expo-secure-store (Keychain/Keystore) or wrapped by the optional master password; `allowBackup=false`/backup rules on Android, data-protection class on iOS; SQLCipher only in a dev build since Expo Go lacks it. Pushed to `mobile/expo`.
+- **What I kept / changed:** Kept the desktop app's envelope model (single encrypted blob) as the default — simplest and portable; SQLCipher noted as an option if queryable encrypted columns are ever needed.
+- **Observations:** Helped by separating "engine safe" from "data safe": the DB file location is already protected by the OS; what needs design is encryption + backups + keys.
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>

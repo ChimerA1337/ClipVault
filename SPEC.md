@@ -32,8 +32,11 @@ same as the desktop version.
 | W-14 | README.md shall document the architecture before any IDE is opened. | In progress | Done for the scaffold; update as layers land. |
 | W-15 | Build/run instructions for Linux (Mint/Ubuntu/Arch) with Node ≥ 22.13 shall be documented, including the npm-audit/overrides policy (never `--force`). | In progress | README covers it. |
 
+| W-16 | Account storage shall use expo-sqlite (app-sandboxed DB) but secrets shall never be stored in plaintext columns: either one AES-256-GCM-encrypted blob row (desktop envelope approach) or per-field encryption, with the DEK in expo-secure-store (Keychain/Keystore) or KDF-wrapped by the optional master password; Android backups shall exclude the DB (`allowBackup=false` / backup rules), iOS files shall use the default data-protection class. | Proposed | SQLCipher only in a dev build (not Expo Go). |
+
 ## End-of-session update log
 
 | # | Date | Change |
 |---|------|--------|
+| 2 | 2026-12-01 | Added W-16 after the user asked whether SQLite is unsafe for storing accounts/passwords: SQLite is safe inside the app sandbox; the risks are plaintext-at-rest, backups and key handling — hence encrypted-blob storage, secure-store DEK, backup exclusion. |
 | 1 | 2026-12-01 | SPEC rewritten for the React/Expo app on `mobile/expo`: desktop files (`src/`, `src-tauri/`, `packaging/`) removed from this branch (they remain on `main`); app code moved to `src/`, icon to `assets/`. Same architectural choices as the desktop version: layered model/data/viewmodel/ui, always-encrypted vault, optional master password, auto-clearing clipboard, 70/20/10 test split, designed UI. |
