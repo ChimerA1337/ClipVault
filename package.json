@@ -1,6 +1,6 @@
 {
   "name": "clipvault-mobile",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "main": "index.js",
   "engines": {
@@ -17,17 +17,18 @@
     "@expo/vector-icons": "^14.0.4",
     "aes-js": "^3.1.2",
     "expo": "^58.0.0",
-    "expo-clipboard": "~7.0.1",
+    "expo-clipboard": "*",
     "expo-crypto": "*",
     "expo-secure-store": "*",
     "expo-sqlite": "*",
-    "expo-status-bar": "~2.0.1",
+    "expo-status-bar": "*",
     "hash.js": "^1.1.7",
     "react": "^19.0.0",
     "react-native": "0.88.1"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",
+    "@testing-library/react-native": "*",
     "jest": "^29.7.0",
     "jest-expo": "*"
   },

@@ -228,6 +228,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 30 — 2026-12-01 — full rebuild of the mobile app per the final assignment text
+
+- **Task given to the AI:** "Redo the entire project" with the pasted assignment: README/SPEC/LLM_PROCESS at root, MVVM, 70/20/10 tests, SQLite DB with encrypted passwords, optional master password, settings (theme/font/button size/master password/auto-lock), clipboard TTL + disable, copy never sends password to frontend, zeroize on lock, Log out, auto-lock, search, first-run, copy username, friendly errors, no secrets in docs, all the UI requirements (row labels, edit dropdown, generator, SVG-style icons, left-aligned checkboxes, hidden logout, adaptive popups, minimal scrolling/pages).
+- **What the AI produced:** Clean rebuild on `mobile/expo`: `src/model` (rules/calculations/generator, pure), `src/data` (db.js expo-sqlite schema with per-row encrypted password columns + meta envelope/settings; crypto.js PBKDF2+AES-256-CTR/HMAC; vault.js VaultStore with master wrap/zeroize), `src/service/clipboard.js` (TTL auto-clear), `src/viewmodel/VaultContext.js` (state, auto-lock timer), `src/ui` (Lock/Home/Row/Form/Settings/Toast screens), `App.js` screen switch. Tests: 12 model + 3 clipboard + 7 data (mocked db) + 4 UI (mocked context) — the 15 pure ones verified passing in-sandbox via a node shim. SPEC rewritten as W-01…W-36; README rewritten; .gitignore gained *.db. Pushed to `mobile/expo` (PR #2); `main` untouched.
+- **What I kept / changed:** Kept CTR+HMAC crypto (aes-js 3.x reality), kept Ionicons as the vendored vector-icon set (Font Awesome-style, no CDN), settings persisted in the SQLite meta row (no extra dep).
+- **Observations:** Couldn't run jest/expo in the sandbox — pure model+clipboard tests verified (15/15); data/UI tests need `npm test` on the Mint PC. The earlier bundling crash was a missing expo-crypto dep, fixed last round; the import-vs-deps audit is now part of the checklist.
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>

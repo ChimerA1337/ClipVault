@@ -1,9 +1,7 @@
 # SPEC.md — ClipVault Mobile (React Native / Expo)
 
-Living requirements for the mobile app, maintained as it is built. This branch is
-the React/Expo rewrite of the project; the desktop (Tauri) version and its SPEC
-history live on `main` and earlier branches. The architectural choices are the
-same as the desktop version.
+Living requirements for the app, maintained as it is built. Desktop (Tauri)
+version and its SPEC history live on `main`.
 
 ## AI meta-instructions
 
@@ -16,29 +14,49 @@ same as the desktop version.
 
 | ID | Requirement | Status | Notes |
 |----|-------------|--------|-------|
-| W-01 | The app shall copy a stored account's password (or username/email) to the system clipboard with one tap, via `expo-clipboard`, with toast feedback. | In progress | Demo copy in `src/App.js`. |
-| W-02 | The vault shall always be encrypted at rest (AES-256-CTR + HMAC-SHA256 (encrypt-then-MAC, aes-js 3.x) under a random DEK), stored in SQLite via expo-sqlite as one encrypted envelope row; KDF via PBKDF2-SHA256 (hash.js, Expo-Go-safe) with Argon2 as a dev-build upgrade. | In progress | `src/data/crypto.js`, `src/data/db.js`, `src/data/vault.js`. |
-| W-03 | A master password shall be optional: with one, the DEK is KDF-wrapped and the app starts locked; without one, the app opens directly (screen-peep protection only, documented). It can be set/changed/removed in Settings at any time. | Proposed | Same model as the desktop app. |
-| W-04 | The clipboard shall auto-clear after a configurable TTL (default 30 s), only if unchanged, and the user can disable auto-clear entirely. | Proposed | expo-clipboard + timer. |
-| W-05 | The code shall be organized in MVVM-style layers under `src/`: `model.js` (domain + rules), `data/` (SQLite + crypto + vault store), `ui` in `App.js`; components contain no business logic. | In progress | Layers implemented; viewmodel/ui split lands with screens. |
-| W-06 | Tests (jest-expo) shall be split ≈70% model logic, ≈20% data layer, ≈10% UI, covering calculations/rules, parsing/mapping, state changes, edge cases, async/cancellation (auto-clear timer), UI-for-a-given-state, and user flows (unlock → list → copy → lock). All must pass. | In progress | `src/model.test.js` (9 tests) verified in-sandbox; data-layer tests next. | |
-| W-07 | The UI shall be designed, not default: clear hierarchy, consistent spacing scale, explicit loading/empty/error states, dark/light theme following the system, and a font-size setting. | Proposed | |
-| W-08 | Account forms shall have a password generator dropdown: charset checkboxes (lowercase/uppercase/numbers/symbols, at least one forced) + length slider (8–64), using crypto-secure randomness (expo-crypto). | Proposed | Port `generatePassword` from the desktop app. |
-| W-09 | Accounts shall support add/edit/delete with rules: name required, duplicate names rejected, blank password on edit keeps the old one; list is searchable by name/username. | Proposed | Port `model` rules. |
-| W-10 | Password reveal shall be an eye toggle in the edit form (never list data). | Proposed | |
-| W-11 | The app shall run on Android, iOS and web via Expo Go, and adapt to different phone sizes. | In progress | Expo Go SDK 58 verified by user. |
-| W-12 | No failure may crash or silently blank the screen: wrong master password, corrupted vault, and clipboard errors all produce meaningful UI messages. | Proposed | |
-| W-13 | No secrets in git or logs; the vault file is gitignored; secrets are never logged. | In progress | `.gitignore` covers `*.enc`, `node_modules/`, `.expo/`. |
-| W-14 | README.md shall document the architecture before any IDE is opened. | In progress | Done for the scaffold; update as layers land. |
-| W-15 | Build/run instructions for Linux (Mint/Ubuntu/Arch) with Node ≥ 22.13 shall be documented, including the npm-audit/overrides policy (never `--force`). | In progress | README covers it. |
-
-| W-16 | Account storage shall use expo-sqlite (app-sandboxed DB) but secrets shall never be stored in plaintext columns: either one AES-256-GCM-encrypted blob row (desktop envelope approach) or per-field encryption, with the DEK in expo-secure-store (Keychain/Keystore) or KDF-wrapped by the optional master password; Android backups shall exclude the DB (`allowBackup=false` / backup rules), iOS files shall use the default data-protection class. | In progress | Implemented: expo-sqlite, one encrypted envelope row; DEK via expo-secure-store/master password next. SQLCipher only in a dev build (not Expo Go). |
+| W-01 | Copy any stored account's password to the system clipboard with a single click. | In progress | `copySecret` → `expo-clipboard`. |
+| W-02 | Manage multiple accounts (add/edit/delete) with name, username, password, URL, notes. | In progress | `VaultStore` CRUD + AccountFormScreen. |
+| W-03 | Access optionally gated by a master password; app starts locked if set; when set, the SQLite DB encrypts passwords; when not, skip the lock screen. | In progress | `dekWrap` plain\|pbkdf2 in `meta`; per-row encrypted `password_enc`/`password_iv`. |
+| W-04 | Settings page: font size, theme light/dark/system (default system), add/change/remove master password (remove only when set, add only when not set), auto-lockout timer. | In progress | SettingsScreen; settings persisted in SQLite `meta`. |
+| W-05 | Use the best applicable encryption. | In progress | PBKDF2-SHA256(100k) KDF + AES-256-CTR/HMAC-SHA256 encrypt-then-MAC (Expo-Go-safe); Argon2/AES-GCM = dev-build upgrade. |
+| W-06 | The database shall be SQLite. | In progress | expo-sqlite (`clipvault.db`). |
+| W-07 | Clipboard auto-clears after a configurable TTL (default 30 s), only if unchanged; a checkbox disables auto-clear entirely. | In progress | `clearDelay`/`shouldClear` tested. |
+| W-08 | The one-click copy path never sends a password to the frontend; in-memory secrets zeroized on lock. | In progress | `readSecret` goes straight to clipboard service; `zeroize` on lock. |
+| W-09 | Manual lock via a "Log out" button; re-unlock requires the master password. | In progress | Hidden when no master password (W-34). |
+| W-10 | Auto-lock after a configurable idle timeout. | In progress | ViewModel timer, resets on activity. |
+| W-11 | Search/filter the account list by name or username. | In progress | HomeScreen search. |
+| W-12 | On first run (no vault), offer to create a master password and initialize an empty vault. | In progress | LockScreen first-run mode. |
+| W-13 | Copy an account's username with one click as a secondary action next to "Copy password". | In progress | AccountRow second button. |
+| W-14 | Friendly errors (wrong master password, corrupted vault, duplicate name, missing account) without crashing or leaking secrets — via forms/toasts. | In progress | Toast + inline error texts. |
+| W-15 | No secrets in logs/git/README/SPEC/LLM_PROCESS; vault files gitignored. | In progress | `*.db`, `*.enc` in .gitignore. |
+| W-16 | Maintain README.md (architecture), SPEC.md (this file), LLM_PROCESS.md (AI session log). | In progress | All three at repo root. |
+| W-17 | Follow MVVM. | In progress | UI ↔ viewmodel (context) ↔ model/data/service. |
+| W-18 | Concerns separated into deliberately named layers: persistence, transformation, state, UI. | In progress | `src/{model,data,viewmodel,ui,service}`. |
+| W-19 | Test effort split ≈70% model, ≈20% data layer, ≈10% UI. | In progress | 12 model + 7 data + 4 UI tests. |
+| W-20 | Model tests cover calculations/rules, edge cases (empty vault, wrong master, corrupted envelope, unicode). | In progress | model.test.js + vault.test.js. |
+| W-21 | Data-layer tests cover parsing/mapping round-trips, first-run creation, CRUD persistence, corrupted vault. | In progress | vault.test.js (db mocked in-memory). |
+| W-22 | UI tests cover UI for a given state (locked, empty list, errors, toast) and flows (unlock → search → copy → lock) against a mocked bridge. | In progress | ui.test.js with mocked context. |
+| W-23 | Async tested: auto-clear timer clears only unchanged content, TTL=0 disables; unlock shows busy state and never blocks UI. | In progress | clipboard.test.js; busy flag on LockScreen. |
+| W-24 | Designed UI: hierarchy, consistent spacing, explicit loading/empty/error states. | In progress | Dark/light themes, toast, empty state, busy button. |
+| W-25 | Clipboard copy works reliably on the most popular mobile OSes. | In progress | expo-clipboard (iOS/Android/web). |
+| W-26 | Rows show "Copy Password" and "Copy Username"/"Copy Email" when username contains '@'. | In progress | `copyLabelFor` + UI test. |
+| W-27 | Settings: theme (light/dark/system) and button size, persisted across restarts. | In progress | Persisted in SQLite meta. |
+| W-28 | Edit button opens a dropdown menu to edit name/username/password/etc. | In progress | AccountRow Edit ▾. |
+| W-29 | Password reveal lives in the Edit dropdown ("Show password") + eye toggle in the edit form; no standalone Show button on rows. | In progress | Reveal modal + eye toggles. |
+| W-30 | Action buttons equal width/height in a grid wrapping downward inside the account box; responsive; no clipping. | In progress | `flexWrap` grid, flexBasis 45%. |
+| W-31 | Lock screen master password field has an eye toggle. | In progress | LockScreen. |
+| W-32 | Add/edit form has a generate-password dropdown next to the eye: charset checkboxes (≥1 forced) + length slider (8–64), crypto-secure. | In progress | `generatePassword` + tests. |
+| W-33 | Icon buttons use vendored vector icons (Ionicons via @expo/vector-icons, no CDN/emoji); checkbox rows left-aligned. | In progress | Ionicons everywhere; rows are icon+text flex rows. |
+| W-34 | When no master password is set, "Log out" is hidden. | In progress | `hasMaster()` conditional. |
+| W-35 | Popups adapt to screen size: anchored near trigger, flip upward when no room below, clamped, scrollable — never clipped. | In progress | `measureInWindow` + flip in AccountRow/AccountFormScreen. |
+| W-36 | Minimal scrolling; new pages where reasonable; account list on one page. | In progress | Home/Settings/AccountForm are separate screens; FlatList. |
 
 ## End-of-session update log
 
 | # | Date | Change |
 |---|------|--------|
-| 4 | 2026-12-01 | `aes-js@^4.0.0` and `^4.5.0` don't exist on the registry (3.x latest, no GCM) — switched the mobile crypto to AES-256-CTR + HMAC-SHA256 encrypt-then-MAC (aes-js ^3.1.2 + hash.js), envelope fields renamed to iv/wrapIv/wrapCt. `crypto.js` rewritten accordingly. |
-| 3 | 2026-12-01 | Implemented SQLite storage (W-16): expo-sqlite `vault` table holds a single AES-256-GCM envelope row (no plaintext secrets); crypto via aes-js + PBKDF2-SHA256 (hash.js) + expo-crypto randomness; model rules ported to `src/model.js` with 9 jest tests (verified passing in-sandbox); App.js wired to the real vault store. Desktop stays on the envelope file (no reason against SQLite there either, but no benefit for a single-blob vault and it would need a migration). |
-| 2 | 2026-12-01 | Added W-16 after the user asked whether SQLite is unsafe for storing accounts/passwords: SQLite is safe inside the app sandbox; the risks are plaintext-at-rest, backups and key handling — hence encrypted-blob storage, secure-store DEK, backup exclusion. |
-| 1 | 2026-12-01 | SPEC rewritten for the React/Expo app on `mobile/expo`: desktop files (`src/`, `src-tauri/`, `packaging/`) removed from this branch (they remain on `main`); app code moved to `src/`, icon to `assets/`. Same architectural choices as the desktop version: layered model/data/viewmodel/ui, always-encrypted vault, optional master password, auto-clearing clipboard, 70/20/10 test split, designed UI. |
+| 1 | 2026-12-01 | SPEC rewritten for the React/Expo app (desktop SPEC history on `main`). |
+| 2 | 2026-12-01 | W-16 storage decision: SQLite safe in app sandbox; secrets only in encrypted columns; backup exclusion. |
+| 3 | 2026-12-01 | SQLite storage implemented (expo-sqlite envelope row); later revised to per-row encrypted passwords. |
+| 4 | 2026-12-01 | Crypto switched to AES-256-CTR + HMAC-SHA256 (aes-js 3.x has no GCM; 4.x doesn't exist). |
+| 5 | 2026-12-01 | Full rebuild of the app per the final assignment text: MVVM layers under src/, SQLite with per-row encrypted passwords, optional master password, auto-lock, settings page, generator, dropdowns, responsive popups; tests 12 model + 7 data + 4 UI (15 pure tests verified in-sandbox); W-01…W-36 above. |

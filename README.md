@@ -1,55 +1,58 @@
 # ClipVault Mobile
 
 A cross-platform (Android / iOS / web) password-clipboard app built with
-**React Native + Expo (SDK 58)**. Store your account logins in an encrypted local
-vault and copy a password to the clipboard with **one tap**. The clipboard
-auto-clears after a configurable time. A master password is optional.
+**React Native + Expo (SDK 58)**. Store account logins in an encrypted local
+**SQLite** database and copy a password to the clipboard with **one tap**. The
+clipboard auto-clears after a configurable TTL. A master password is optional.
 
-> The original desktop (Tauri/Rust) version of this project lives on `main` and
-> earlier branches — this branch is the React rewrite with the same
-> architectural choices.
+> The original desktop (Tauri/Rust) version lives on `main`; this branch
+> (`mobile/expo`) is the React rewrite.
 
-## Architecture (MVVM-style layers, all in `src/`)
+## Architecture (MVVM, all under `src/`)
 
 ```
 ┌──────────────────────────────┐
-│  UI — src/ui/ (screens,      │  components only; no business logic
-│  components) + src/App.js    │
+│  UI — src/ui/                │  LockScreen, HomeScreen, AccountRow,
+│  + src/App.js                │  AccountFormScreen, SettingsScreen, Toast
 └───────────────┬──────────────┘
-                │ hooks / context
+                │  useVault() context
 ┌───────────────▼──────────────┐
-│  ViewModel — src/viewmodel/  │  app state: lock/unlock, account list,
-│  (React context + hooks)     │  clipboard TTL; calls the model
+│  ViewModel — src/viewmodel/  │  VaultContext: unlocked/busy/accounts/
+│                              │  settings state, actions, auto-lock timer
 ├──────────────────────────────┤
-│  Model — src/model/          │  domain entities + rules: duplicate
-│                              │  names, blank-password-on-edit, TTL clamp
-│  Data — src/data/            │  expo-sqlite (one encrypted envelope row),
-│                              │  PBKDF2-SHA256 KDF + AES-256-CTR/HMAC-SHA256 (aes-js)
-│  Service — src/service/      │  clipboard copy + timed auto-clear
+│  Model — src/model/          │  rules & calculations: validation,
+│                              │  duplicate/blank-password rules, TTL and
+│                              │  auto-lock clamping, copyLabelFor,
+│                              │  generatePassword (pure, unit-tested)
+│  Data — src/data/            │  db.js (expo-sqlite schema + queries),
+│                              │  crypto.js (PBKDF2-SHA256 + AES-256-CTR/
+│                              │  HMAC-SHA256 encrypt-then-MAC), vault.js
+│                              │  (VaultStore: DEK, master-password wrap, CRUD)
+│  Service — src/service/      │  clipboard.js: copy + timed auto-clear
 └──────────────────────────────┘
 ```
 
-(Networking is intentionally absent — local-only app, same as the desktop
-version.)
+The one-click copy path reads the password inside `VaultStore.readSecret` and
+hands it straight to `expo-clipboard` — it never enters React state. On lock,
+the in-memory DEK is zeroized.
 
 ## Project layout
 
 ```
-├── app.json            Expo config (name, icon, splash)
-├── index.js            entry point (registerRootComponent)
-├── package.json        deps + npm overrides (vulnerability pins) + engines (node >=22.13)
-├── assets/icon.png     app icon
+├── app.json · index.js · package.json   (Expo config; engines node>=22.13; overrides)
+├── assets/icon.png
 ├── src/
-│   ├── App.js          demo home screen (search, list, copy) — replace with src/ui/
-│   ├── model/          (planned) domain + rules + unit tests
-│   ├── data/           (planned) crypto + vault storage + tests
-│   ├── viewmodel/      (planned) state
-│   └── ui/             (planned) screens/components
+│   ├── App.js                 screen switch + theme wrapper
+│   ├── model/index.js + model.test.js
+│   ├── data/{db,crypto,vault}.js + vault.test.js
+│   ├── service/clipboard.js + clipboard.test.js
+│   ├── viewmodel/VaultContext.js
+│   └── ui/{LockScreen,HomeScreen,AccountRow,AccountFormScreen,SettingsScreen,Toast}.js + ui.test.js
 ├── README.md · SPEC.md · LLM_PROCESS.md
-└── .gitignore          node_modules/, .expo/, dist/, *.enc, …
+└── .gitignore                 node_modules/, .expo/, *.db, *.enc, …
 ```
 
-## Run it (Linux Mint / Ubuntu / Arch)
+## Run (Linux Mint / Ubuntu / Arch)
 
 Expo SDK 58 needs **Node ≥ 22.13**:
 
@@ -60,35 +63,27 @@ Expo SDK 58 needs **Node ≥ 22.13**:
 git clone https://github.com/ChimerA1337/ClipVault.git ~/ClipVault
 cd ~/ClipVault && git checkout mobile/expo
 npm install
-npx expo install --fix     # one-time: align expo-* packages to the SDK
-npx expo start --clear
+npx expo install --fix     # align expo-* packages to the SDK
+npm test                   # jest-expo: model + data + clipboard + UI tests
+npx expo start --clear     # scan QR with Expo Go (SDK 58), or press w/a
 ```
-
-Then scan the QR with **Expo Go** (SDK 58) on your phone, press `w` for web, or
-`a` with an Android emulator.
-
-## Tests & audit
-
-```bash
-npm test          # jest-expo, once the model/data layers land (see SPEC W-06)
-npm audit         # clean — vulnerable transitive build-time deps are pinned via overrides
-```
-
-Never run `npm audit fix --force` — it downgrades `expo` and breaks SDK 58.
 
 ## Security model
 
-- Vault payload always AES-256-GCM-encrypted with a random DEK; with a master
-  password the DEK is wrapped by a KDF-derived key; without one the DEK is stored
-  alongside (screen-peep protection, documented in SPEC W-03).
-- RN has no Node `crypto`, so `src/data/crypto.js` uses `expo-crypto`
-  (randomness), `hash.js` (PBKDF2-SHA256 100k iterations + HMAC-SHA256) and
-  `aes-js@3.x` (AES-256-CTR) — encrypt-then-MAC, all pure JS, works in Expo Go
-  (aes-js 3.x has no GCM; 4.x doesn't exist on the registry). For stronger
-  memory-hard KDF, swap in Argon2 via a native module in a dev build
-  (`npx expo prebuild` + `npx expo run:android`).
-- **SQLite (SPEC W-16)**: `src/data/db.js` stores exactly one row — the encrypted
-  envelope blob. No plaintext secrets in columns. Set `android:allowBackup=false`
-  so the DB never leaves the device via backups; DEK goes to `expo-secure-store`
-  (Keychain/Keystore) when no master password is set.
-- Clipboard copy goes through `expo-clipboard`; auto-clear only if unchanged.
+- SQLite file lives in the app sandbox; **password columns are always encrypted**
+  (AES-256-CTR + HMAC-SHA256 under a random DEK) — never plaintext.
+- With a master password, the DEK is wrapped with a PBKDF2-SHA256-derived key
+  (100k iterations) stored in the `meta` table, and the app starts locked.
+- Without a master password the DEK is stored in `meta` (device-local; protects
+  the file at rest on this device, not against someone opening the app).
+- `allowBackup` should be disabled / DB excluded from backups on Android;
+  no secrets in logs, git, or docs (`*.db` gitignored).
+- RN has no Node crypto: `expo-crypto` (randomness), `hash.js` (PBKDF2/HMAC),
+  `aes-js@3.x` (AES-CTR). Argon2/AES-GCM via a native module is the dev-build
+  upgrade path (`npx expo prebuild` + `npx expo run:android`).
+
+## Dependencies & audit
+
+`package.json` carries an `overrides` block pinning fixed versions of vulnerable
+transitive build-time deps, so `npm install && npm audit` is clean. Never
+`npm audit fix --force` (it downgrades expo and breaks the SDK match).

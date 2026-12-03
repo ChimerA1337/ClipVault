@@ -1,11 +1,9 @@
-// Crypto layer for React Native / Expo Go (no Node crypto, and aes-js 3.x has
-// no GCM) — so we use encrypt-then-MAC: AES-256-CTR (aes-js) + HMAC-SHA256
-// (hash.js), which is a sound AEAD construction when the tag is verified before
-// decrypting.
-// - randomness: expo-crypto
-// - KDF: PBKDF2-SHA256 (hash.js, 100k iterations) — swap for Argon2 in a dev
-//   build (react-native-argon2) for stronger memory hardness.
-import * as ExpoCrypto from "expo-crypto";
+// Data layer — crypto. RN has no Node crypto and aes-js 3.x has no GCM, so:
+// encrypt-then-MAC with AES-256-CTR (aes-js) + HMAC-SHA256 (hash.js),
+// verify-before-decrypt with a constant-time compare.
+// Randomness: expo-crypto (lazy-required so this module stays importable in tests).
+// KDF: PBKDF2-SHA256, 100k iterations (Argon2 via a native module is the
+// dev-build upgrade path).
 import aesjs from "aes-js";
 import hash from "hash.js";
 
@@ -20,7 +18,7 @@ export function decodeB64(s) {
   return Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 }
 
-function concat(...parts) {
+export function concat(...parts) {
   const total = parts.reduce((n, p) => n + p.length, 0);
   const out = new Uint8Array(total);
   let off = 0;
@@ -29,6 +27,25 @@ function concat(...parts) {
     off += p.length;
   }
   return out;
+}
+
+let ExpoCrypto = null;
+async function expoCrypto() {
+  if (!ExpoCrypto) ExpoCrypto = require("expo-crypto");
+  return ExpoCrypto;
+}
+
+export async function randomBytes(n) {
+  const C = await expoCrypto();
+  return C.getRandomBytesAsync(n);
+}
+
+export async function randomDek() {
+  return randomBytes(32);
+}
+
+export function deriveKey(master, saltBytes) {
+  return Uint8Array.from(hash.pbkdf2.sha256(te.encode(master), saltBytes, 100000, 32));
 }
 
 function macKey(dek) {
@@ -46,19 +63,7 @@ function timingSafeEqual(a, b) {
   return diff === 0;
 }
 
-export async function randomBytes(n) {
-  return ExpoCrypto.getRandomBytesAsync(n);
-}
-
-export async function randomDek() {
-  return randomBytes(32);
-}
-
-export function deriveKey(master, saltBytes) {
-  return Uint8Array.from(hash.pbkdf2.sha256(te.encode(master), saltBytes, 100000, 32));
-}
-
-// returns iv (16 bytes) + (ciphertext || tag(32))
+// AES-256-CTR + HMAC-SHA256. Returns iv(16) + (ciphertext || tag(32)).
 export async function encrypt(dek, plainText) {
   const iv = await randomBytes(16);
   const ctr = new aesjs.ModeOfOperation.ctr(dek, new aesjs.Counter(iv));
@@ -82,15 +87,16 @@ export async function wrapWithMaster(master, dek) {
   const salt = await randomBytes(16);
   const kek = deriveKey(master, salt);
   const { iv, payload } = await encrypt(kek, encodeB64(dek));
-  return {
-    salt: encodeB64(salt),
-    iv: encodeB64(iv),
-    wrappedDek: encodeB64(payload),
-  };
+  return { salt: encodeB64(salt), iv: encodeB64(iv), wrappedDek: encodeB64(payload) };
 }
 
 export async function unwrapWithMaster(master, env) {
   const kek = deriveKey(master, decodeB64(env.salt));
-  const pt = decrypt(decodeB64(env.wrapIv), decodeB64(env.wrapCt), kek);
-  return decodeB64(pt); // the DEK
+  const pt = decrypt(decodeB64(env.iv), decodeB64(env.wrappedDek), kek); // throws on wrong master
+  return decodeB64(pt);
+}
+
+// zeroize helper: overwrite in place
+export function zeroize(bytes) {
+  if (bytes && bytes.fill) bytes.fill(0);
 }
