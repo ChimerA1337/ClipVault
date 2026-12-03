@@ -147,6 +147,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 21 — 2026-12-01 — mobile (Expo/React) version: branch strategy + Mint setup
+
+- **Task given to the AI:** Should the React cross-platform mobile version live in another branch of the same repo or a new repo? Also: how to install Expo on Linux Mint and start an app.
+- **What the AI produced:** Recommendation: same repo, branch `mobile/expo` (keeps SPEC/history together, `main` stays the desktop app; a new repo only if it becomes an independent product). Created the branch with a minimal Expo scaffold (`mobile/package.json` SDK 52, `app.json`, `index.js`, demo `App.js` with search + copy via `expo-clipboard`, `mobile/README.md` with NodeSource Node 20 + `npx expo start` + Expo Go/emulator instructions and a porting roadmap incl. the RN crypto decision). SPEC gained W-48; branch pushed with a draft PR, `main` untouched.
+- **What I kept / changed:** Desktop code untouched; mobile code isolated in `mobile/`.
+- **Observations:** Sandbox can't run npm/npx (network-restricted), so the scaffold is hand-written and JSON-validated only — `npm install` + `npx expo start` must run on the Mint PC. Flagged the one real architecture decision: RN has no Node crypto, so Argon2/AES need `expo-crypto` / `react-native-argon2` / `react-native-aes-crypto`, and on-disk vault compatibility with the desktop app is optional.
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>

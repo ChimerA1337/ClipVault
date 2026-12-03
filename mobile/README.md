@@ -1,0 +1,57 @@
+# ClipVault Mobile (Expo / React Native)
+
+Cross-platform mobile port of the ClipVault desktop app (Tauri). Lives on the
+`mobile/expo` branch in this repo; the desktop app stays on `main`.
+
+## Install Expo on Linux Mint
+
+Expo SDK 52 needs Node.js ≥ 20 — Mint's apt node is often older, so use NodeSource:
+
+```bash
+curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+sudo apt install -y nodejs
+node -v   # should print v20.x or newer
+```
+
+Then get the project and start it:
+
+```bash
+git clone https://github.com/ChimerA1337/ClipVault.git ~/ClipVault
+cd ~/ClipVault && git checkout mobile/expo
+cd mobile
+npm install
+npx expo start
+```
+
+- **Phone**: install **Expo Go** from the Play Store, scan the QR code.
+- **Web preview**: press `w` in the terminal (opens in the browser).
+- **Android emulator**: install Android Studio + KVM
+  (`sudo apt install -y qemu-kvm`, add yourself to the `kvm` group, re-login),
+  create a device, then press `a`.
+
+Alternative scaffold instead of this folder:
+`npx create-expo-app@latest ClipVaultMobile` (then port the vault code in).
+
+## Structure
+
+- `app.json` — Expo config (name, icon, splash; reuses the desktop icon).
+- `index.js` — entry point (`registerRootComponent`).
+- `App.js` — demo home screen: search + account list + copy button via
+  `expo-clipboard`. Replace `DEMO_ACCOUNTS` with the real vault.
+
+## Porting roadmap (from the desktop app)
+
+1. **Vault format**: reuse the same envelope idea, but note React Native has no
+   Node `crypto` — use `expo-crypto` for randomness/hashing, and a native Argon2
+   module (e.g. `react-native-argon2`) or derive keys with PBKDF2 via
+   `expo-crypto`. AES-256-GCM: use a JS lib like `react-native-aes-crypto` or a
+   native module. Decision needed — keep the on-disk format compatible if you
+   want both apps to read the same `vault.enc`.
+2. **Layers**: port `model.rs` rules → `src/model.js`, persistence → AsyncStorage
+   or expo-file-system, state → React context/hooks (the ViewModel), UI → screens.
+3. **Clipboard auto-clear**: `expo-clipboard` + `setTimeout` (clear only if unchanged).
+4. **Tests**: `jest-expo` for the model layer.
+
+## Requirements
+
+Tracked as W-48 in the repo-root `SPEC.md`.

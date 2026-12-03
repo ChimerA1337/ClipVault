@@ -64,6 +64,7 @@ These instructions govern any AI agent (or human) editing this file:
 | W-45 | When the vault has no master password, the "Log out" button shall be hidden (locking is meaningless then), so the lock screen is never shown unprompted. | In progress | `refresh()` toggles the button via `has_master_password`. |
 | W-46 | The user shall be able to disable the clipboard auto-clear timer altogether via a "Don't auto-clear clipboard" checkbox (TTL=0), reflected on load. | In progress | Footer checkbox; backend `clear_delay(0)` = no timer (already tested). |
 | W-47 | All popups (modals, generator menu) shall adapt to the window size: anchored near the trigger, flipped upward when there is no room below, clamped to the window edges, and internally scrollable when too tall — never clipped at small resolutions. | In progress | Shared `placeNear()` helper; gen-menu is now `position: fixed` so the modal card's `overflow` can't clip it. |
+| W-48 | A cross-platform mobile version shall exist (React Native via Expo), developed on the `mobile/expo` branch of this repo with the app in `mobile/`; it reuses the vault concept (encrypted store, one-click copy, auto-clearing clipboard) with RN-appropriate crypto/storage. | Proposed | Scaffold added: `mobile/{app.json,index.js,App.js,package.json,README.md}`. |
 
 ## End-of-session update log
 
@@ -86,3 +87,4 @@ These instructions govern any AI agent (or human) editing this file:
 | 15 | 2026-12-01 | Fixed checkbox alignment properly (grid rows: checkbox flush left, text right; base input padding no longer offsets them). Added W-46: "Don't auto-clear clipboard" checkbox (TTL=0 disables the timer). JS tests 15 passing; Rust unchanged (37). |
 | 16 | 2026-12-01 | W-44 adjusted per user: every checkbox and its text are now simply left-aligned (grid rows, no right alignment). No code-behavior change. |
 | 17 | 2026-12-01 | Added W-47: popups adapt to small windows — shared `placeNear()` clamps/flips (upward when no room below), caps height with internal scroll; generator menu moved to `position: fixed` so the modal card can no longer clip it. JS tests 15 passing. |
+| 18 | 2026-12-01 | User asked about branch-vs-new-repo for a React/Expo mobile version and how to install Expo on Linux Mint. Recommendation + implementation: same repo, new branch `mobile/expo` (desktop untouched on `main`); added W-48 and a minimal Expo scaffold under `mobile/` with Mint install/run instructions in `mobile/README.md`. |

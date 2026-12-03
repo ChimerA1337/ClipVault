@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "ClipVault Mobile",
+    "slug": "clipvault-mobile",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "../src-tauri/icons/icon.png",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "../src-tauri/icons/icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#14171c"
+    },
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.clipvault.mobile",
+      "adaptiveIcon": {
+        "foregroundImage": "../src-tauri/icons/icon.png",
+        "backgroundColor": "#14171c"
+      }
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}
