@@ -64,6 +64,8 @@ git clone https://github.com/ChimerA1337/ClipVault.git ~/ClipVault
 cd ~/ClipVault && git checkout mobile/expo
 npm install
 npx expo install --fix     # align expo-* packages to the SDK
+# if versions ever skew again, re-sync the renderer to react exactly:
+# npm i -D react-test-renderer@"$(node -p "require('react/package.json').version")"
 npm test                   # jest-expo: model + data + clipboard + UI tests
 npx expo start --clear     # scan QR with Expo Go (SDK 58), or press w/a
 ```

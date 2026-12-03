@@ -255,6 +255,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 33 — 2026-12-01 — ERESOLVE version skew after expo install --fix
+
+- **Task given to the AI:** User ran `npm install && npx expo install --fix`; expo's internal install failed with ERESOLVE: react pinned to exactly 19.3.0 by the SDK, but react-test-renderer@^19.0.0 resolved to 19.3.1 (peer react ^19.3.1) — conflict. Also jest 29 vs jest-expo 58 wanting ~30.5.2, icons 14 vs expected ^15.0.2. Audit already clean (0 vulnerabilities).
+- **What the AI produced:** Pinned react and react-test-renderer to the exact same version (19.3.0), jest to ~30.5.2, @expo/vector-icons to ^15.0.2 — the versions SDK 58 expects (from the user's own expo output). README gained a re-sync one-liner (`npm i -D react-test-renderer@"$(node -p "require('react/package.json').version")"`) for future SDK bumps. SPEC log row 8. Pushed to `mobile/expo`.
+- **What I kept / changed:** Rule learned: react-test-renderer must ALWAYS exactly equal react; after any `expo install --fix`, re-sync it.
+- **Observations:** 0 vulnerabilities confirmed. The remaining warnings are peer-dep noise that the exact pins now resolve.
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>
