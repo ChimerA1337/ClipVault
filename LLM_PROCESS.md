@@ -156,6 +156,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 15 — 2026-12-01 — checkbox alignment fix + disable auto-clear (W-46)
+
+- **Task given to the AI:** Checkboxes still not left-aligned (screenshot); add an option to disable the clipboard clear timer entirely.
+- **What the AI produced:** Root-caused the alignment: the global `input` rule (`width:100%`, big padding) was overriding the checkbox sizing, so `space-between` didn't pin them left. Radio rows are now CSS grid (`auto 1fr`, input `justify-self: start; padding: 0`, label `text-align: right`). Added a "Don't auto-clear clipboard" checkbox in the footer — checking it sets TTL=0 (backend `clear_delay(0)` already means "never clear", covered by tests), disables the number input, and the state is reflected on load. SPEC gained W-46, W-44 note updated.
+- **What I kept / changed:** Reused the existing TTL=0 semantics rather than adding a separate flag — one source of truth.
+- **Observations:** The first alignment attempt failed because of CSS specificity (base `input` rule) — the grid fix removes the dependency on width/padding entirely. 15/15 JS tests pass; Rust unchanged (37).
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>
