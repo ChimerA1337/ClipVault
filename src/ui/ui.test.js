@@ -38,6 +38,13 @@ jest.mock("../viewmodel/VaultContext", () => ({
   VaultProvider: ({ children }) => children,
 }));
 
+jest.mock("@expo/vector-icons", () => {
+  const React = require("react");
+  const { Text } = require("react-native");
+  const Icon = (props) => React.createElement(Text, props, props.name || "icon");
+  return { Ionicons: Icon };
+});
+
 import LockScreen from "./LockScreen";
 import AccountRow from "./AccountRow";
 
