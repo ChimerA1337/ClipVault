@@ -16,12 +16,12 @@ export default function ConfirmDialog({ visible, title, message, okLabel = "Dele
             <Text style={[styles.message, { color: t.muted, fontSize: fs * 0.62 }]}>{message}</Text>
           ) : null}
           <View style={styles.btns}>
-            <TouchableOpacity onPress={onCancel} style={[styles.btn, { borderColor: t.border }]} testID="confirm-cancel">
+            <TouchableOpacity onPress={onCancel} style={[styles.btn, { borderColor: t.border, paddingVertical: fs * 0.55, paddingHorizontal: fs * 0.9 }]} testID="confirm-cancel">
               <Text style={{ color: t.text, fontSize: fs * 0.65 }}>Cancel</Text>
             </TouchableOpacity>
             <TouchableOpacity
               onPress={onOk}
-              style={[styles.btn, { backgroundColor: t.danger, borderColor: t.danger }]}
+              style={[styles.btn, { backgroundColor: t.danger, borderColor: t.danger, paddingVertical: fs * 0.55, paddingHorizontal: fs * 0.9 }]}
               testID="confirm-ok"
             >
               <Text style={{ color: "#fff", fontWeight: "700", fontSize: fs * 0.65 }}>{okLabel}</Text>
@@ -43,5 +43,5 @@ const styles = StyleSheet.create({
   title: { fontWeight: "700", flex: 1 },
   message: { marginBottom: 14 },
   btns: { flexDirection: "row", justifyContent: "flex-end", gap: 10 },
-  btn: { borderWidth: 1, borderRadius: 8, paddingVertical: 9, paddingHorizontal: 16 },
+  btn: { borderWidth: 1, borderRadius: 8, paddingVertical: 12, paddingHorizontal: 20 },
 });

@@ -309,6 +309,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 39 — 2026-12-01 — controls scaled up ~1.5x vs text (last scrollbar attempt)
+
+- **Task given to the AI:** User: "make the buttons larger in proportion to the text, like 1.5x larger, surely that fixes this finally?" — the input scrollbar is basically the only issue left.
+- **What the AI produced:** Scaled every interactive control up ~1.5x relative to its text while keeping input text at fs*0.6 and scrollEnabled={false} on all single-line fields: lock inputs/eye Math.max(56, fs*2.4), account-form inputs + eye/dice buttons fs*2.5, notes minHeight fs*3.2, settings numInput/input fs*2.3, search + header icon buttons fs*2.1, row action buttons minHeight fs*2.0 with paddingVertical fs*0.55, save/generate/small/dialog buttons and generator steppers (fs*2.1) all fs-scaled, back buttons padding 10. SPEC log row 14. Pushed to `mobile/expo`.
+- **What I kept / changed:** UI-only change, no logic; the only intentionally scrollable field left is the multiline Notes box (scrolling there is legitimate; it got taller so it overflows less often).
+- **Observations:** If a scrollbar still shows on a single-line field after this, the remaining lever is the horizontal overflow of long generated passwords in the narrow pw-row input — scrollEnabled={false} already suppresses it, and the wider row (bigger buttons were the complaint) plus smaller text shrinks overflow further. Worth one on-device check.
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>

@@ -97,7 +97,7 @@ export default function AccountFormScreen({ onDone, onToast }) {
         </View>
         <TextInput style={styles.input} placeholder="URL (optional)" placeholderTextColor={t.muted} value={form.url}
           onChangeText={(v) => setForm({ ...form, url: v })} scrollEnabled={false} testID="f-url" />
-        <TextInput style={[styles.input, { minHeight: fs * 2.6 }]} placeholder="Notes (optional)" placeholderTextColor={t.muted}
+        <TextInput style={[styles.input, { minHeight: fs * 3.2 }]} placeholder="Notes (optional)" placeholderTextColor={t.muted}
           multiline value={form.notes} onChangeText={(v) => setForm({ ...form, notes: v })} testID="f-notes" />
         <Text style={styles.error}>{error}</Text>
         <TouchableOpacity style={styles.saveBtn} onPress={save} testID="save-btn">
@@ -144,15 +144,15 @@ export default function AccountFormScreen({ onDone, onToast }) {
 function makeStyles(t, fs) {
   return StyleSheet.create({
     header: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 16 },
-    backBtn: { padding: 6 },
+    backBtn: { padding: 10 },
     title: { color: t.text, fontWeight: "700", fontSize: fs },
     input: {
       backgroundColor: t.panel, color: t.text, borderRadius: 8, paddingHorizontal: 12,
-      height: fs * 2.1, borderWidth: 1, borderColor: t.border, marginBottom: 10, fontSize: fs * 0.6,
+      height: fs * 2.5, borderWidth: 1, borderColor: t.border, marginBottom: 10, fontSize: fs * 0.6,
     },
     pwRow: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 10 },
     miniBtn: {
-      height: fs * 2.1, width: fs * 2.1, alignSelf: "center", alignItems: "center", justifyContent: "center",
+      height: fs * 2.5, width: fs * 2.5, alignSelf: "center", alignItems: "center", justifyContent: "center",
       backgroundColor: t.panel, borderWidth: 1, borderColor: t.border, borderRadius: 8,
     },
     checkRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 6 },
@@ -160,14 +160,14 @@ function makeStyles(t, fs) {
     sliderRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 8 },
     sliderBtns: { flexDirection: "row", gap: 10 },
     lenBtn: {
-      width: fs * 1.7, height: fs * 1.7, borderRadius: 8, borderWidth: 2,
+      width: fs * 2.1, height: fs * 2.1, borderRadius: 8, borderWidth: 2,
       alignItems: "center", justifyContent: "center", backgroundColor: t.panel,
     },
     lenBtnText: { fontSize: fs * 0.95, fontWeight: "700" },
-    genBtn: { backgroundColor: t.accent, borderRadius: 6, paddingVertical: 9, alignItems: "center", marginTop: 10 },
+    genBtn: { backgroundColor: t.accent, borderRadius: 6, paddingVertical: fs * 0.5, alignItems: "center", marginTop: 10 },
     genBtnText: { color: "#fff", fontWeight: "600", fontSize: fs * 0.68 },
     error: { color: t.danger, minHeight: 18, marginTop: 4, fontSize: fs * 0.62 },
-    saveBtn: { backgroundColor: t.accent, borderRadius: 8, paddingVertical: fs * 0.6, alignItems: "center", marginTop: 8 },
+    saveBtn: { backgroundColor: t.accent, borderRadius: 8, paddingVertical: fs * 0.8, alignItems: "center", marginTop: 8 },
     saveText: { color: "#fff", fontWeight: "700", fontSize: fs * 0.75 },
   });
 }

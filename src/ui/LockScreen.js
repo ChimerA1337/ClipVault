@@ -108,15 +108,15 @@ function makeStyles(t, fs) {
     hint: { color: t.muted, marginBottom: 16, fontSize: fs * 0.62 },
     pwRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 10 },
     input: {
-      flex: 1, height: 52, backgroundColor: t.panel, color: t.text, borderRadius: 8,
+      flex: 1, height: Math.max(56, fs * 2.4), backgroundColor: t.panel, color: t.text, borderRadius: 8,
       paddingHorizontal: 12, marginBottom: 10, borderWidth: 1, borderColor: t.border, fontSize: fs * 0.6,
       textAlignVertical: "center",
     },
     eyeBtn: {
-      height: 52, width: 52, alignSelf: "center", alignItems: "center", justifyContent: "center",
+      height: Math.max(56, fs * 2.4), width: Math.max(56, fs * 2.4), alignSelf: "center", alignItems: "center", justifyContent: "center",
       backgroundColor: t.panel, borderWidth: 1, borderColor: t.border, borderRadius: 8,
     },
-    btn: { backgroundColor: t.accent, borderRadius: 8, paddingVertical: 13, alignItems: "center", marginTop: 4 },
+    btn: { backgroundColor: t.accent, borderRadius: 8, paddingVertical: fs * 0.65, alignItems: "center", marginTop: 4 },
     btnDisabled: { opacity: 0.6 },
     btnText: { color: "#fff", fontWeight: "600", fontSize: fs * 0.75 },
     link: { color: t.accent, marginTop: 14, textAlign: "center", fontSize: fs * 0.62 },

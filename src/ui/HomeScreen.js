@@ -80,12 +80,12 @@ function makeStyles(t, fs) {
     },
     search: {
       flex: 1, backgroundColor: t.panel, color: t.text, borderRadius: 8,
-      paddingHorizontal: 10, height: fs * 1.7, borderWidth: 1, borderColor: t.border, fontSize: fs * 0.6,
+      paddingHorizontal: 12, height: fs * 2.1, borderWidth: 1, borderColor: t.border, fontSize: fs * 0.6,
     },
     iconBtn: {
       flexDirection: "row", alignItems: "center", gap: 4,
       backgroundColor: t.panel, borderRadius: 6, borderWidth: 1, borderColor: t.border,
-      paddingHorizontal: fs * 0.4, height: fs * 1.7,
+      paddingHorizontal: fs * 0.5, height: fs * 2.1,
     },
     logoutText: { color: t.text, fontSize: fs * 0.62 },
     empty: { color: t.muted, textAlign: "center", marginTop: 24, fontSize: fs * 0.7 },

@@ -205,7 +205,7 @@ export default function SettingsScreen({ onBack, onToast }) {
 function makeStyles(t, fs) {
   return StyleSheet.create({
     header: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 8 },
-    backBtn: { padding: 6 },
+    backBtn: { padding: 10 },
     title: { color: t.text, fontWeight: "700", fontSize: fs },
     h3: { color: t.muted, fontSize: fs * 0.58, textTransform: "uppercase", letterSpacing: 0.5, marginTop: 18, marginBottom: 6 },
     hint: { color: t.muted, fontSize: fs * 0.58, marginBottom: 8 },
@@ -214,13 +214,13 @@ function makeStyles(t, fs) {
     row: { flexDirection: "row", alignItems: "center", gap: 8 },
     numInput: {
       backgroundColor: t.panel, color: t.text, borderRadius: 8, paddingHorizontal: 10,
-      height: fs * 1.9, borderWidth: 1, borderColor: t.border, width: fs * 3.4, fontSize: fs * 0.6,
+      height: fs * 2.3, borderWidth: 1, borderColor: t.border, width: fs * 3.6, fontSize: fs * 0.6,
     },
     input: {
       backgroundColor: t.panel, color: t.text, borderRadius: 8, paddingHorizontal: 10,
-      height: fs * 1.9, borderWidth: 1, borderColor: t.border, marginBottom: 8, fontSize: fs * 0.6,
+      height: fs * 2.3, borderWidth: 1, borderColor: t.border, marginBottom: 8, fontSize: fs * 0.6,
     },
-    smallBtn: { backgroundColor: t.accent, borderRadius: 6, paddingHorizontal: 12, paddingVertical: fs * 0.4 },
+    smallBtn: { backgroundColor: t.accent, borderRadius: 6, paddingHorizontal: fs * 0.65, paddingVertical: fs * 0.6 },
     smallBtnText: { color: "#fff", fontWeight: "600", fontSize: fs * 0.62 },
     dangerBtn: { backgroundColor: "transparent", borderWidth: 1, borderColor: t.danger },
     dangerText: { color: t.danger, fontWeight: "600", fontSize: fs * 0.62 },

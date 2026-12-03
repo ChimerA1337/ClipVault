@@ -58,7 +58,7 @@ export default function AccountRow({ account, onEdit, onToast }) {
           <Text style={styles.actionText}>Edit</Text>
         </TouchableOpacity>
         <TouchableOpacity style={[styles.actionBtn, styles.danger]} onPress={() => setConfirmDel(true)} testID={`del-${account.name}`}>
-          <Ionicons name="trash" size={fs * 0.8} color={t.danger} />
+          <Ionicons name="trash" size={fs * 1.0} color={t.danger} />
         </TouchableOpacity>
       </View>
       <ConfirmDialog
@@ -84,8 +84,8 @@ function makeStyles(t, fs) {
     grid: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
     actionBtn: {
       flexGrow: 1, flexBasis: "45%", alignItems: "center", justifyContent: "center",
-      paddingVertical: fs * 0.38, borderRadius: 6, borderWidth: 1,
-      borderColor: t.border, backgroundColor: t.bg, minHeight: fs * 1.5,
+      paddingVertical: fs * 0.55, borderRadius: 6, borderWidth: 1,
+      borderColor: t.border, backgroundColor: t.bg, minHeight: fs * 2.0,
     },
     primary: { backgroundColor: t.accent, borderColor: t.accent },
     primaryText: { color: "#fff", fontSize: fs * 0.62, fontWeight: "600" },
