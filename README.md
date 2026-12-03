@@ -23,8 +23,8 @@ auto-clears after a configurable time. A master password is optional.
 ├──────────────────────────────┤
 │  Model — src/model/          │  domain entities + rules: duplicate
 │                              │  names, blank-password-on-edit, TTL clamp
-│  Data — src/data/            │  encrypted vault envelope, KDF, AES-256-GCM,
-│                              │  storage via expo-file-system/AsyncStorage
+│  Data — src/data/            │  expo-sqlite (one encrypted envelope row),
+│                              │  PBKDF2-SHA256 KDF + AES-256-GCM (aes-js)
 │  Service — src/service/      │  clipboard copy + timed auto-clear
 └──────────────────────────────┘
 ```
@@ -81,7 +81,13 @@ Never run `npm audit fix --force` — it downgrades `expo` and breaks SDK 58.
 - Vault payload always AES-256-GCM-encrypted with a random DEK; with a master
   password the DEK is wrapped by a KDF-derived key; without one the DEK is stored
   alongside (screen-peep protection, documented in SPEC W-03).
-- RN has no Node `crypto`: use `expo-crypto` (randomness/hashing) and a native
-  Argon2 module (e.g. `react-native-argon2`, needs a dev build via
-  `npx expo prebuild` + `npx expo run:android`) or PBKDF2 via expo-crypto.
+- RN has no Node `crypto`, so `src/data/crypto.js` uses `expo-crypto`
+  (randomness), `hash.js` (PBKDF2-SHA256, 100k iterations) and `aes-js`
+  (AES-256-GCM) — all pure JS, works in Expo Go. For stronger memory-hard KDF,
+  swap in Argon2 via a native module in a dev build (`npx expo prebuild` +
+  `npx expo run:android`).
+- **SQLite (SPEC W-16)**: `src/data/db.js` stores exactly one row — the encrypted
+  envelope blob. No plaintext secrets in columns. Set `android:allowBackup=false`
+  so the DB never leaves the device via backups; DEK goes to `expo-secure-store`
+  (Keychain/Keystore) when no master password is set.
 - Clipboard copy goes through `expo-clipboard`; auto-clear only if unchanged.

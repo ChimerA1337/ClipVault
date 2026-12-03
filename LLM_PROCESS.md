@@ -210,6 +210,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 28 — 2026-12-01 — SQLite storage implemented on mobile (W-16/W-02)
+
+- **Task given to the AI:** Is there a reason NOT to use SQLite on mobile or desktop? If not, implement it.
+- **What the AI produced:** Answer: no reason against SQLite on either — on mobile the app sandbox already protects the DB file, and on desktop SQLite is fine too, but for a single-blob vault the existing encrypted envelope file is equivalent with zero extra native deps, so desktop stays as-is (SQLCipher would need a migration; offered on request). Implemented on `mobile/expo`: `src/data/db.js` (expo-sqlite, one `vault` table holding only the encrypted envelope row), `src/data/crypto.js` (expo-crypto randomness, PBKDF2-SHA256 via hash.js, AES-256-GCM via aes-js — all Expo-Go-compatible), `src/data/vault.js` (open/create/persist, optional master-password wrap), `src/model.js` ported from the Rust domain rules + `src/model.test.js` (9 jest tests, all verified passing in-sandbox via a node shim), `App.js` wired to the real vault (add/delete/copy with auto-clear timer). package.json gained expo-sqlite/aes-js/hash.js/jest-expo + test script. SPEC W-02/W-05/W-06/W-16 → In progress + log row 3; README storage section updated.
+- **What I kept / changed:** Envelope format mirrors the desktop v2 (dekWrap plain|pbkdf2), so a future shared vault format stays possible.
+- **Observations:** The model tests caught one real bug (string-vs-function message lookup in domainError) — fixed and re-verified. Sandbox can't run jest/expo, so data-layer (SQLite/crypto) code is unverified here; `npm test` + Expo Go on the Mint PC are the real checks. Desktop deliberately unchanged.
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>
