@@ -28,7 +28,6 @@
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",
-    "@testing-library/react-native": "*",
     "jest": "^29.7.0",
     "jest-expo": "*"
   },

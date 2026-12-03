@@ -1,7 +1,9 @@
 // UI tests (≈10%): UI for a given state + row labels, against a mocked
 // viewmodel (the "invoke bridge" equivalent on mobile) — W-22.
+// Uses react-test-renderer (bundled with jest-expo) — no extra dep needed.
 import React from "react";
-import { render } from "@testing-library/react-native";
+import TestRenderer, { act } from "react-test-renderer";
+import { Text } from "react-native";
 
 const mockVault = {
   unlocked: false,
@@ -39,42 +41,58 @@ jest.mock("../viewmodel/VaultContext", () => ({
 import LockScreen from "./LockScreen";
 import AccountRow from "./AccountRow";
 
+function render(el) {
+  let r;
+  act(() => {
+    r = TestRenderer.create(el);
+  });
+  return r;
+}
+
+function allText(r) {
+  return r.root
+    .findAllByType(Text)
+    .map((t) => t.props.children)
+    .flat(Infinity)
+    .join(" ");
+}
+
 describe("UI for a given state", () => {
   it("locked state shows the unlock screen with eye toggle", () => {
-    const { getByText, getByTestId } = render(<LockScreen />);
-    expect(getByText("Unlock ClipVault")).toBeTruthy();
-    expect(getByTestId("unlock-btn")).toBeTruthy();
-    expect(getByTestId("master-eye")).toBeTruthy();
+    const r = render(<LockScreen />);
+    expect(allText(r)).toContain("Unlock ClipVault");
+    expect(r.root.findByProps({ testID: "unlock-btn" })).toBeTruthy();
+    expect(r.root.findByProps({ testID: "master-eye" })).toBeTruthy();
   });
 
   it("first-run state offers creating a master password or skipping", () => {
     mockVault.needsSetup = true;
-    const { getByText } = render(<LockScreen />);
-    expect(getByText("Create a master password")).toBeTruthy();
-    expect(getByText("Continue without a master password")).toBeTruthy();
+    const r = render(<LockScreen />);
+    expect(allText(r)).toContain("Create a master password");
+    expect(allText(r)).toContain("Continue without a master password");
     mockVault.needsSetup = false;
   });
 
   it("account row labels Copy Email when username contains @", () => {
-    const { getByText, getByTestId } = render(
+    const r = render(
       <AccountRow
         account={{ name: "Email", username: "me@example.com", url: "" }}
         onEdit={jest.fn()}
         onToast={jest.fn()}
       />
     );
-    expect(getByText("Copy Email")).toBeTruthy();
-    expect(getByTestId("copy-pw-Email")).toBeTruthy();
+    expect(allText(r)).toContain("Copy Email");
+    expect(r.root.findByProps({ testID: "copy-pw-Email" })).toBeTruthy();
   });
 
   it("account row labels Copy Username without @", () => {
-    const { getByText } = render(
+    const r = render(
       <AccountRow
         account={{ name: "GitHub", username: "octocat", url: "" }}
         onEdit={jest.fn()}
         onToast={jest.fn()}
       />
     );
-    expect(getByText("Copy Username")).toBeTruthy();
+    expect(allText(r)).toContain("Copy Username");
   });
 });

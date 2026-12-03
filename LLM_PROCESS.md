@@ -246,6 +246,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 32 — 2026-12-01 — fix round 2: PBKDF2 reimplemented, UI tests on react-test-renderer
+
+- **Task given to the AI:** User's `npm test` after last fix: 20/26. Remaining: `pbkdf2.sha256` undefined (hash.js named export unreliable in this build) and `render()` from @testing-library/react-native returns no query functions in the installed version.
+- **What the AI produced:** Replaced hash.js's pbkdf2 with a hand-rolled PBKDF2-HMAC-SHA256 inside `crypto.js` (built on the working `hmac`/`sha256` named imports) — verified byte-identical to `node:crypto` pbkdf2Sync in the sandbox (test vector match). Rewrote `ui.test.js` on `react-test-renderer` (ships with jest-expo, no new dep) using `findByProps({testID})` and text collection; removed the `@testing-library/react-native` devDep. SPEC log row 7. Pushed to `mobile/expo`.
+- **What I kept / changed:** Same crypto constructions; only the KDF plumbing changed.
+- **Observations:** Sandbox can't run jest, so each round is user-verified — the suite is doing its job (caught two real API bugs). Lesson: prefer node-verifiable primitives and double-check library export shapes against the actually-installed version rather than docs.
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>

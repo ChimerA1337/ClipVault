@@ -5,7 +5,7 @@
 // KDF: PBKDF2-SHA256, 100k iterations (Argon2 via a native module is the
 // dev-build upgrade path).
 import aesjs from "aes-js";
-import { sha256, hmac, pbkdf2 } from "hash.js";
+import { sha256, hmac } from "hash.js";
 
 const te = new TextEncoder();
 const td = new TextDecoder();
@@ -44,16 +44,32 @@ export async function randomDek() {
   return randomBytes(32);
 }
 
+function hmacSha256(key, data) {
+  return Uint8Array.from(hmac(sha256, key).update(data).digest());
+}
+
+// PBKDF2-HMAC-SHA256, implemented directly (hash.js's pbkdf2 export isn't
+// reliably importable across builds). 100k iterations, 32-byte key.
 export function deriveKey(master, saltBytes) {
-  return Uint8Array.from(pbkdf2.sha256(te.encode(master), saltBytes, 100000, 32));
+  const password = te.encode(master);
+  const iterations = 100000;
+  const keylen = 32;
+  const out = [];
+  for (let block = 1; block <= Math.ceil(keylen / 32); block++) {
+    const be = Uint8Array.of((block >>> 24) & 255, (block >>> 16) & 255, (block >>> 8) & 255, block & 255);
+    let u = hmacSha256(password, concat(saltBytes, be));
+    const t = u.slice();
+    for (let j = 1; j < iterations; j++) {
+      u = hmacSha256(password, u);
+      for (let k = 0; k < 32; k++) t[k] ^= u[k];
+    }
+    out.push(...t);
+  }
+  return Uint8Array.from(out.slice(0, keylen));
 }
 
 function macKey(dek) {
   return Uint8Array.from(sha256().update(concat(dek, te.encode("mac"))).digest());
-}
-
-function hmacSha256(key, data) {
-  return Uint8Array.from(hmac(sha256, key).update(data).digest());
 }
 
 function timingSafeEqual(a, b) {
