@@ -300,6 +300,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 38 — 2026-12-01 — smaller input text, delete-confirmation popup, more tests
+
+- **Task given to the AI:** User: "make the input text smaller" (scrollbars persisted); "add more UI tests if that helps"; add a popup asking for confirmation when clicking the trashcan on an account.
+- **What the AI produced:** (1) All TextInput font sizes dropped to fs*0.6 (lock, search, settings numbers + master card, account form) on top of the existing scrollEnabled={false} and fixed heights. (2) New `src/ui/ConfirmDialog.js` — centered Modal with backdrop-tap-to-cancel, warning icon, message, Cancel + red Delete; AccountRow's trash now opens it (`del-<name>`), only `confirm-ok` runs `deleteAccount`. (3) Tests: +7 model edge cases (clampTtl/clampAutoLock hardened so NaN/junk clamps to 0 instead of propagating NaN; font-size clamp/trim; unicode duplicate names; toAccountInfo unicode; generator determinism with injected rand, NaN length, single-charset) and +7 UI tests (home empty state, search filtering, Edit opens form directly, delete confirm/cancel flow, wrong-password error text, eye toggle flips secureTextEntry, settings theme radios + master-password actions for both hasMaster states). 22 pure tests re-verified in-sandbox (ALL PASS); UI suite now 11 tests. SPEC log row 13, W-02/W-19 notes updated. Pushed to `mobile/expo`.
+- **What I kept / changed:** The clamp hardening was a real (if small) bug found while writing the edge-case tests — NaN TTL used to propagate into the timer math; now junk means "disabled", matching the checkbox semantics.
+- **Observations:** UI tests run on react-test-renderer with a mocked viewmodel; RN's jest mock renders Modal children only when visible, which is what makes the delete-confirm flow assertable (dialog appears after trash press, gone after cancel).
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>

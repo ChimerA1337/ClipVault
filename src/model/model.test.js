@@ -95,3 +95,50 @@ describe("generatePassword", () => {
     expect(await generatePassword({ length: 20, lower: false, upper: false, numbers: false, symbols: false }, rand)).toBeNull();
   });
 });
+
+describe("edge cases", () => {
+  const rand = async (n) => Uint32Array.from({ length: n }, (_, i) => (i * 2654435761) % 4294967296);
+
+  it("clampTtl/clampAutoLock treat junk as 0 (disabled) and round floats", () => {
+    expect(clampTtl(NaN)).toBe(0);
+    expect(clampTtl("abc")).toBe(0);
+    expect(clampAutoLock(undefined)).toBe(0);
+    expect(clampTtl(30.6)).toBe(31);
+    expect(clampAutoLock(299.5)).toBe(300);
+  });
+
+  it("parseFontSize clamps outside the range and trims input", () => {
+    expect(parseFontSize(1)).toBe(MIN_FONT_SIZE);
+    expect(parseFontSize(999)).toBe(MAX_FONT_SIZE);
+    expect(parseFontSize(" 24 ")).toBe(24);
+    expect(parseFontSize("22.6")).toBe(23);
+  });
+
+  it("copyLabelFor handles empty username and uppercase @", () => {
+    expect(copyLabelFor({ username: "" })).toBe("Copy Username");
+    expect(copyLabelFor({ username: "A@B" })).toBe("Copy Email");
+  });
+
+  it("toAccountInfo keeps unicode names intact and drops secrets", () => {
+    const info = toAccountInfo({ name: "Büro 🔑", username: "u", url: "x", password: "secret", password_enc: "zz" });
+    expect(info).toEqual({ name: "Büro 🔑", username: "u", url: "x" });
+  });
+
+  it("assertCanAdd rejects unicode duplicate names", () => {
+    const rows = { "Büro 🔑": entry("Büro 🔑") };
+    expect(() => assertCanAdd(rows, entry("Büro 🔑"))).toThrow(/already exists/);
+  });
+
+  it("generatePassword is deterministic with injected rand; NaN length => null", async () => {
+    const a = await generatePassword({ length: 16, lower: true, numbers: true }, rand);
+    const b = await generatePassword({ length: 16, lower: true, numbers: true }, rand);
+    expect(a).toBe(b);
+    expect(a.length).toBe(16);
+    expect(await generatePassword({ length: NaN, lower: true }, rand)).toBeNull();
+  });
+
+  it("generatePassword with a single charset uses only that charset", async () => {
+    const pw = await generatePassword({ length: 64, lower: false, upper: false, numbers: true, symbols: false }, rand);
+    expect(/^[0-9]{64}$/.test(pw)).toBe(true);
+  });
+});

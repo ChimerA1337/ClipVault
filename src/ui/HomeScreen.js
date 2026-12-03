@@ -80,7 +80,7 @@ function makeStyles(t, fs) {
     },
     search: {
       flex: 1, backgroundColor: t.panel, color: t.text, borderRadius: 8,
-      paddingHorizontal: 10, height: fs * 1.7, borderWidth: 1, borderColor: t.border, fontSize: fs * 0.72,
+      paddingHorizontal: 10, height: fs * 1.7, borderWidth: 1, borderColor: t.border, fontSize: fs * 0.6,
     },
     iconBtn: {
       flexDirection: "row", alignItems: "center", gap: 4,

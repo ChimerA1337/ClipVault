@@ -2,16 +2,20 @@
 // Buttons: Copy Password, Copy Username/Email, Edit (goes straight to the edit
 // form — a dropdown with a single entry would be noise, W-28), Delete.
 // Password reveal lives only as the eye toggle in the edit form (W-29).
+import { useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useVault } from "../viewmodel/VaultContext";
 import { copyLabelFor } from "../model";
 import { usePalette } from "./theme";
+import ConfirmDialog from "./ConfirmDialog";
 
 export default function AccountRow({ account, onEdit, onToast }) {
   const { copySecret, deleteAccount, settings } = useVault();
   const t = usePalette(settings.theme);
   const fs = settings.fontSize;
+  const [confirmDel, setConfirmDel] = useState(false);
+
   async function copy(name, usernameOnly) {
     try {
       const ttl = await copySecret(name, usernameOnly);
@@ -22,6 +26,7 @@ export default function AccountRow({ account, onEdit, onToast }) {
   }
 
   async function remove() {
+    setConfirmDel(false);
     try {
       await deleteAccount(account.name);
       onToast(`Deleted ${account.name}`);
@@ -52,10 +57,20 @@ export default function AccountRow({ account, onEdit, onToast }) {
         <TouchableOpacity style={styles.actionBtn} onPress={() => onEdit(account)} testID={`edit-${account.name}`}>
           <Text style={styles.actionText}>Edit</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={[styles.actionBtn, styles.danger]} onPress={remove} testID={`del-${account.name}`}>
+        <TouchableOpacity style={[styles.actionBtn, styles.danger]} onPress={() => setConfirmDel(true)} testID={`del-${account.name}`}>
           <Ionicons name="trash" size={fs * 0.8} color={t.danger} />
         </TouchableOpacity>
       </View>
+      <ConfirmDialog
+        visible={confirmDel}
+        title={`Delete ${account.name}?`}
+        message="This cannot be undone — the stored password will be gone for good."
+        okLabel="Delete"
+        onOk={remove}
+        onCancel={() => setConfirmDel(false)}
+        t={t}
+        fs={fs}
+      />
     </View>
   );
 }

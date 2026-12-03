@@ -26,11 +26,15 @@ export function domainError(kind, name = "") {
 }
 
 export function clampTtl(ttl) {
-  return Math.min(Math.max(0, Math.round(ttl)), MAX_CLIPBOARD_TTL);
+  const n = Math.round(Number(ttl));
+  if (!Number.isFinite(n)) return 0; // junk input => auto-clear disabled
+  return Math.min(Math.max(0, n), MAX_CLIPBOARD_TTL);
 }
 
 export function clampAutoLock(secs) {
-  return Math.min(Math.max(0, Math.round(secs)), MAX_AUTO_LOCK);
+  const n = Math.round(Number(secs));
+  if (!Number.isFinite(n)) return 0; // junk input => auto-lock off
+  return Math.min(Math.max(0, n), MAX_AUTO_LOCK);
 }
 
 export function parseFontSize(value) {

@@ -27,7 +27,7 @@ const mockVault = {
   setMaster: jest.fn(),
   changeMaster: jest.fn(),
   removeMaster: jest.fn(),
-  hasMaster: () => true,
+  hasMaster: jest.fn(() => true),
   copyLabelFor: (a) => (a.username.includes("@") ? "Copy Email" : "Copy Username"),
   setError: jest.fn(),
 };
@@ -45,6 +45,8 @@ jest.mock("@expo/vector-icons", () => {
 });
 
 import LockScreen from "./LockScreen";
+import HomeScreen from "./HomeScreen";
+import SettingsScreen from "./SettingsScreen";
 import AccountRow from "./AccountRow";
 
 function render(el) {
@@ -100,5 +102,75 @@ describe("UI for a given state", () => {
       />
     );
     expect(allText(r)).toContain("Copy Username");
+  });
+});
+
+describe("flows: search, edit, delete-confirm, errors, settings", () => {
+  it("home shows the empty state when the vault has no accounts", () => {
+    mockVault.accounts = [];
+    const r = render(<HomeScreen />);
+    expect(allText(r)).toContain("No accounts yet");
+  });
+
+  it("search filters the account list by name or username", () => {
+    mockVault.accounts = [
+      { name: "GitHub", username: "octocat", url: "" },
+      { name: "Mail", username: "me@example.com", url: "" },
+    ];
+    const r = render(<HomeScreen />);
+    act(() => { r.root.findByProps({ testID: "search" }).props.onChangeText("git"); });
+    const txt = allText(r);
+    expect(txt).toContain("GitHub");
+    expect(txt).not.toContain("Mail");
+    mockVault.accounts = [];
+  });
+
+  it("Edit button opens the edit form directly (no dropdown)", () => {
+    const onEdit = jest.fn();
+    const account = { name: "GitHub", username: "octocat", url: "" };
+    const r = render(<AccountRow account={account} onEdit={onEdit} onToast={jest.fn()} />);
+    act(() => { r.root.findByProps({ testID: "edit-GitHub" }).props.onPress(); });
+    expect(onEdit).toHaveBeenCalledWith(account);
+  });
+
+  it("trash asks for confirmation; only confirm deletes", async () => {
+    mockVault.deleteAccount.mockClear();
+    const account = { name: "Old", username: "u", url: "" };
+    const r = render(<AccountRow account={account} onEdit={jest.fn()} onToast={jest.fn()} />);
+    act(() => { r.root.findByProps({ testID: "del-Old" }).props.onPress(); });
+    expect(allText(r)).toContain("Delete Old?");
+    act(() => { r.root.findByProps({ testID: "confirm-cancel" }).props.onPress(); });
+    expect(mockVault.deleteAccount).not.toHaveBeenCalled();
+    act(() => { r.root.findByProps({ testID: "del-Old" }).props.onPress(); });
+    await act(async () => { r.root.findByProps({ testID: "confirm-ok" }).props.onPress(); });
+    expect(mockVault.deleteAccount).toHaveBeenCalledWith("Old");
+  });
+
+  it("lock screen surfaces a friendly error (wrong master password)", () => {
+    mockVault.error = "wrong master password or corrupted vault";
+    const r = render(<LockScreen />);
+    expect(allText(r)).toContain("wrong master password");
+    mockVault.error = "";
+  });
+
+  it("eye toggle reveals the master password field while typing", () => {
+    const r = render(<LockScreen />);
+    expect(r.root.findByProps({ testID: "master-input" }).props.secureTextEntry).toBe(true);
+    act(() => { r.root.findByProps({ testID: "master-eye" }).props.onPress(); });
+    expect(r.root.findByProps({ testID: "master-input" }).props.secureTextEntry).toBe(false);
+  });
+
+  it("settings shows theme radios and the right master-password actions", () => {
+    mockVault.hasMaster.mockReturnValue(true);
+    const r = render(<SettingsScreen onBack={jest.fn()} onToast={jest.fn()} />);
+    expect(r.root.findByProps({ testID: "theme-light" })).toBeTruthy();
+    expect(r.root.findByProps({ testID: "theme-dark" })).toBeTruthy();
+    expect(r.root.findByProps({ testID: "theme-system" })).toBeTruthy();
+    expect(allText(r)).toContain("Change master password");
+    expect(allText(r)).toContain("Remove master password");
+    mockVault.hasMaster.mockReturnValue(false);
+    const r2 = render(<SettingsScreen onBack={jest.fn()} onToast={jest.fn()} />);
+    expect(allText(r2)).toContain("Set master password");
+    mockVault.hasMaster.mockReturnValue(true);
   });
 });

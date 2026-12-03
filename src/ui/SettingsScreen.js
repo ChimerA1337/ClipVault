@@ -214,11 +214,11 @@ function makeStyles(t, fs) {
     row: { flexDirection: "row", alignItems: "center", gap: 8 },
     numInput: {
       backgroundColor: t.panel, color: t.text, borderRadius: 8, paddingHorizontal: 10,
-      height: fs * 1.9, borderWidth: 1, borderColor: t.border, width: fs * 3.4, fontSize: fs * 0.68,
+      height: fs * 1.9, borderWidth: 1, borderColor: t.border, width: fs * 3.4, fontSize: fs * 0.6,
     },
     input: {
       backgroundColor: t.panel, color: t.text, borderRadius: 8, paddingHorizontal: 10,
-      height: fs * 1.9, borderWidth: 1, borderColor: t.border, marginBottom: 8, fontSize: fs * 0.7,
+      height: fs * 1.9, borderWidth: 1, borderColor: t.border, marginBottom: 8, fontSize: fs * 0.6,
     },
     smallBtn: { backgroundColor: t.accent, borderRadius: 6, paddingHorizontal: 12, paddingVertical: fs * 0.4 },
     smallBtnText: { color: "#fff", fontWeight: "600", fontSize: fs * 0.62 },

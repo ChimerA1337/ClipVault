@@ -148,7 +148,7 @@ function makeStyles(t, fs) {
     title: { color: t.text, fontWeight: "700", fontSize: fs },
     input: {
       backgroundColor: t.panel, color: t.text, borderRadius: 8, paddingHorizontal: 12,
-      height: fs * 2.1, borderWidth: 1, borderColor: t.border, marginBottom: 10, fontSize: fs * 0.72,
+      height: fs * 2.1, borderWidth: 1, borderColor: t.border, marginBottom: 10, fontSize: fs * 0.6,
     },
     pwRow: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 10 },
     miniBtn: {

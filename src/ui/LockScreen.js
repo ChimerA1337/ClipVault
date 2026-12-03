@@ -109,7 +109,7 @@ function makeStyles(t, fs) {
     pwRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 10 },
     input: {
       flex: 1, height: 52, backgroundColor: t.panel, color: t.text, borderRadius: 8,
-      paddingHorizontal: 12, marginBottom: 10, borderWidth: 1, borderColor: t.border, fontSize: fs * 0.75,
+      paddingHorizontal: 12, marginBottom: 10, borderWidth: 1, borderColor: t.border, fontSize: fs * 0.6,
       textAlignVertical: "center",
     },
     eyeBtn: {
