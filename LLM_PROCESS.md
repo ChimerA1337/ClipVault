@@ -147,6 +147,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 14 — 2026-12-01 — SVG icons, alignment, logout bug (W-44/W-45)
+
+- **Task given to the AI:** (1) left-align checkboxes, right-align their texts; (2) replace emoji buttons with Font Awesome-style icons like the eye; (3) bug: logging out with no master password set still shows the password prompt — hide Log out in that case.
+- **What the AI produced:** Emoji buttons (👁🙈🎲⚙) replaced with inline SVG icons (eye, eye-off, dice, sliders) in `currentColor` — vendored inline instead of the FA CDN so the app stays offline and CSP-friendly; radio rows now `space-between` (box left, label right) in both settings and the generator menu; `refresh()` hides the Log out button when `has_master_password` is false, fixing the bug at its root (lock screen can no longer appear for a passwordless vault). SPEC gained W-44/W-45.
+- **What I kept / changed:** Used the user's suggested fix (hide Log out) rather than making lock a no-op.
+- **Observations:** Helped: the bug's root cause was that `lock` + `refresh` always showed the lock screen; gating on `has_master_password` is cleaner than special-casing. Inline SVG chosen over loading font-awesome from a CDN — a desktop app shouldn't fetch icons at runtime. 15/15 JS tests pass; Rust unchanged (37).
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>

@@ -131,6 +131,7 @@ async function init() {
     aot: $("always-on-top"),
     ttl: $("ttl"),
     ttlSave: $("ttl-save"),
+    ttlOff: $("ttl-off"),
     modal: $("modal"),
     formTitle: $("form-title"),
     fName: $("f-name"),
@@ -505,7 +506,10 @@ async function init() {
   els.confirmRow.style.display = needsSetup ? "" : "none";
   els.skipPwBtn.classList.toggle("hidden", !needsSetup);
   els.lockTitle.textContent = needsSetup ? "Create a master password" : "Unlock ClipVault";
-  els.ttl.value = await invoke("get_clipboard_ttl");
+  const ttl0 = await invoke("get_clipboard_ttl");
+  els.ttl.value = ttl0;
+  els.ttlOff.checked = ttl0 === 0;
+  els.ttl.disabled = ttl0 === 0;
 
   if (!needsSetup && !(await invoke("has_master_password"))) {
     await invoke("unlock", { master: null });
@@ -624,6 +628,19 @@ async function init() {
     ov.addEventListener("click", (e) => {
       if (e.target === ov) ov.classList.add("hidden");
     });
+  });
+  els.ttlOff.addEventListener("change", async () => {
+    els.ttl.disabled = els.ttlOff.checked;
+    try {
+      await invoke("set_clipboard_ttl", { ttlSecs: els.ttlOff.checked ? 0 : Number(els.ttl.value) || 30 });
+      toast(
+        els.ttlOff.checked
+          ? "Auto-clear disabled — clipboard keeps the copied value"
+          : `Clipboard clear time set to ${els.ttl.value}s`
+      );
+    } catch (e) {
+      toast(String(e));
+    }
   });
   els.ttlSave.addEventListener("click", async () => {
     const n = parseTtl(els.ttl.value);
