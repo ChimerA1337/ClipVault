@@ -174,6 +174,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 24 — 2026-12-01 — mobile: Node engine mismatch + audit triage after SDK 58 bump
+
+- **Task given to the AI:** User ran `npm audit fix` after the SDK 58 upgrade and saw EBADENGINE warnings (react-native 0.88 / metro 0.87 require Node ^22.13+, user has v20.20.2) plus 21 remaining audit findings; asked "something isn't ideal here".
+- **What the AI produced:** Explained both: (1) SDK 58 needs Node ≥ 22.13 — documented Node 22 install for Arch (`nodejs-lts-jod`) and Mint (NodeSource setup_22.x) and added `"engines": {"node": ">=22.13.0"}` to mobile/package.json; (2) the 21 findings are all in build-time-only deps of @expo/cli (@xmldom/xmldom via @expo/plist, tar, glob, minimatch, postcss, uuid) — none are bundled into the phone app; `npm audit fix --force` would downgrade expo to 57 and re-break Expo Go SDK 58 compatibility, so the README now says: don't --force, verify with `npm audit --omit=dev`, optionally use `overrides` for fixed versions. SPEC row 21. Pushed to `mobile/expo` (PR #2).
+- **What I kept / changed:** Kept SDK 58; no dependency downgrades.
+- **Observations:** EBADENGINE is a warning, not an error — Metro can still run on Node 20, but SDK 58 officially requires 22.13+, so upgrading Node is the correct fix, not ignoring it. The tar "critical" is in npm-install-time tooling on the dev machine, not in the shipped app.
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>

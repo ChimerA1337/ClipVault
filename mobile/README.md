@@ -5,13 +5,13 @@ Cross-platform mobile port of the ClipVault desktop app (Tauri). Lives on the
 
 ## Install Expo on Linux Mint
 
-Expo SDK 52 needs Node.js ≥ 20 — Mint's apt node is often older, so use NodeSource:
+Expo SDK 58 needs **Node.js ≥ 22.13** (SDK 52 needed ≥ 20). Install a new enough Node:
 
-```bash
-curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
-sudo apt install -y nodejs
-node -v   # should print v20.x or newer
-```
+- **Linux Mint / Ubuntu**: `curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - && sudo apt install -y nodejs`
+- **Arch**: `sudo pacman -S nodejs-lts-jod` (Node 22 LTS; plain `nodejs` is even newer)
+
+Then `node -v` should print v22.13+ or newer. If you see `EBADENGINE` warnings mentioning
+`required: { node: '^22.13.0 ...' }`, your Node is too old — upgrade it.
 
 Then get the project and start it:
 
@@ -60,12 +60,13 @@ npm audit --omit=dev   # production deps only (what can ship in the app bundle)
 npm audit fix          # apply non-breaking fixes
 ```
 
-Avoid `npm audit fix --force` unless you're ready to review major bumps — it can
-pull in breaking changes. Note that only your app code is bundled into the phone
-app; dev-server/metro/babel deps never ship, so most reported issues are
-build-time only. If high/critical issues remain in production deps, pin or
-override the specific package (`npm pkg set overrides...`) or wait for an Expo
-SDK patch release.
+Avoid `npm audit fix --force`: with SDK 58 it wants to *downgrade* `expo` to 57
+(a breaking change that would again mismatch your Expo Go app). Note that only
+your app code is bundled into the phone app; the expo CLI / metro / plist / tar
+deps where the remaining findings live are build-time only — confirm with
+`npm audit --omit=dev` (should report 0 production vulnerabilities). If you
+still want them gone, pin fixed versions via `overrides` in package.json
+(e.g. `"tar": "^8.0.2"`, `"@xmldom/xmldom": "^0.8.15"`) and re-run `npm audit`.
 
 ## Structure
 
