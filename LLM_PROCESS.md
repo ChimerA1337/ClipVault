@@ -165,6 +165,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 16 — 2026-12-01 — left-align all checkbox rows (W-44 adjustment)
+
+- **Task given to the AI:** Left-align every checkbox and its corresponding text in the program (undo the right-aligned labels).
+- **What the AI produced:** Removed `text-align: right` from the shared `.radio` grid rule — checkbox flush left, text immediately after it, everywhere (generator menu, settings, footer).
+- **What I kept / changed:** User simplified the alignment preference; the grid layout (which fixed the actual flush-left bug) stays.
+- **Observations:** One-line CSS change; 15/15 JS tests still pass. SPEC W-44 reworded + session-16 log row. **Process note:** the first push of this change (a4111fa) accidentally shipped without `styles.css` because the edit and the copy-to-repo ran in the same tool batch — caught via the user's screenshot, fixed in 5d03a9f and verified by diffing the repo file against the workspace file.
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>
