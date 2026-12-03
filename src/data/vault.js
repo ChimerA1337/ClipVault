@@ -68,6 +68,11 @@ export class VaultStore {
         throw new Error("wrong master password or corrupted vault");
       }
       this.masterWrap = { salt: env.salt, iv: env.iv, wrappedDek: env.wrappedDek, iter: env.iter };
+      // transparently re-wrap old slow-KDF vaults at the current iteration count
+      if ((env.iter || 100000) > KDF_ITERATIONS) {
+        this.masterWrap = await crypto.wrapWithMaster(master, this.dek, KDF_ITERATIONS);
+        this._saveMeta();
+      }
     }
     // verify the DEK against stored data so a corrupted vault fails here, not later
     const rows = db.listAccountRows();

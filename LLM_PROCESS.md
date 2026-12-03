@@ -273,6 +273,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 35 — 2026-12-01 — vault reset confusion + slow login + eye-button alignment
+
+- **Task given to the AI:** User: `npx expo start --clear` didn't clear vault data and login is still slow; eye button misaligned (screenshot unreadable from sandbox).
+- **What the AI produced:** (1) Explained `--clear` only clears Metro cache; README gained a "Resetting the vault data" section (`adb shell pm clear host.exp.exponent` / Expo Go clear data). (2) Slow login root cause: their vault was created with 100k PBKDF2 iterations — `VaultStore.open` now transparently re-wraps the DEK at 20k iterations on the next successful unlock and persists it, so existing vaults get fast without a reset. (3) Eye misalignment: the password input's bottom margin sat inside the flex row, making the row taller than the 46px button — moved the margin to the row, `alignSelf: "center"` on the buttons, `textAlignVertical: "center"` on inputs (lock screen + account form). SPEC log row 10. Pushed to `mobile/expo`.
+- **What I kept / changed:** No data loss: the KDF downgrade happens only after a successful master-password unlock and is stored in the envelope (`iter`).
+- **Observations:** Screenshot wasn't readable in the sandbox; diagnosed the alignment from the style structure (margin inside a centered flex row is the classic cause).
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>

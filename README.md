@@ -70,6 +70,15 @@ npm test                   # jest-expo: model + data + clipboard + UI tests
 npx expo start --clear     # scan QR with Expo Go (SDK 58), or press w/a
 ```
 
+## Resetting the vault data
+
+`npx expo start --clear` only clears the Metro bundler cache — it does NOT
+delete app data. To start over with an empty vault:
+
+- Expo Go on Android: `adb shell pm clear host.exp.exponent`
+  (or phone Settings → Apps → Expo Go → Storage → Clear data), or uninstall Expo Go.
+- Or delete just the DB: the file is `clipvault.db` in the app sandbox.
+
 ## Security model
 
 - SQLite file lives in the app sandbox; **password columns are always encrypted**
