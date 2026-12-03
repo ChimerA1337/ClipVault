@@ -4,12 +4,12 @@ import * as db from "./db";
 import * as crypto from "./crypto";
 import { domainError, assertCanAdd, applyUpdate, toAccountInfo, DEFAULT_CLIPBOARD_TTL, DEFAULT_FONT_SIZE, DEFAULT_AUTO_LOCK } from "../model";
 
-const KDF_LABEL = "pbkdf2-sha256-100k-aes256ctr-hmac";
+const KDF_ITERATIONS = 20000; // 100k is too slow on a phone CPU in JS; stored per-envelope
+const KDF_LABEL = `pbkdf2-sha256-${KDF_ITERATIONS}-aes256ctr-hmac`;
 
 export const DEFAULT_SETTINGS = {
   theme: "system", // light | dark | system
   fontSize: DEFAULT_FONT_SIZE,
-  btnSize: "md", // sm | md | lg
   ttl: DEFAULT_CLIPBOARD_TTL,
   autoLockSecs: DEFAULT_AUTO_LOCK,
 };
@@ -41,7 +41,7 @@ export class VaultStore {
     const meta = db.getMeta();
     if (!meta || !meta.envelope) {
       this.dek = await crypto.randomDek();
-      this.masterWrap = master ? await crypto.wrapWithMaster(master, this.dek) : null;
+      this.masterWrap = master ? await crypto.wrapWithMaster(master, this.dek, KDF_ITERATIONS) : null;
       if (meta && meta.settings) {
         try { this.settings = { ...DEFAULT_SETTINGS, ...JSON.parse(meta.settings) }; } catch {}
       }
@@ -67,7 +67,7 @@ export class VaultStore {
       } catch {
         throw new Error("wrong master password or corrupted vault");
       }
-      this.masterWrap = { salt: env.salt, iv: env.iv, wrappedDek: env.wrappedDek };
+      this.masterWrap = { salt: env.salt, iv: env.iv, wrappedDek: env.wrappedDek, iter: env.iter };
     }
     // verify the DEK against stored data so a corrupted vault fails here, not later
     const rows = db.listAccountRows();
@@ -96,6 +96,7 @@ export class VaultStore {
       salt: this.masterWrap ? this.masterWrap.salt : undefined,
       iv: this.masterWrap ? this.masterWrap.iv : undefined,
       wrappedDek: this.masterWrap ? this.masterWrap.wrappedDek : undefined,
+      iter: this.masterWrap ? this.masterWrap.iter : undefined,
       plainDek: this.masterWrap ? undefined : crypto.encodeB64(this.dek),
     });
     db.setMeta(envelope, JSON.stringify(this.settings));
@@ -161,7 +162,7 @@ export class VaultStore {
   async setMaster(master) {
     await this._requireDek();
     if (this.masterWrap) throw new Error("a master password is already set — remove it first");
-    this.masterWrap = await crypto.wrapWithMaster(master, this.dek);
+    this.masterWrap = await crypto.wrapWithMaster(master, this.dek, KDF_ITERATIONS);
     this._saveMeta();
   }
 
@@ -173,8 +174,9 @@ export class VaultStore {
       salt: this.masterWrap.salt,
       iv: this.masterWrap.iv,
       wrappedDek: this.masterWrap.wrappedDek,
+      iter: this.masterWrap.iter,
     }).catch(() => { throw new Error("wrong current master password"); });
-    this.masterWrap = await crypto.wrapWithMaster(newMaster, this.dek);
+    this.masterWrap = await crypto.wrapWithMaster(newMaster, this.dek, KDF_ITERATIONS);
     this._saveMeta();
   }
 
@@ -185,6 +187,7 @@ export class VaultStore {
       salt: this.masterWrap.salt,
       iv: this.masterWrap.iv,
       wrappedDek: this.masterWrap.wrappedDek,
+      iter: this.masterWrap.iter,
     }).catch(() => { throw new Error("wrong master password"); });
     this.masterWrap = null;
     this._saveMeta();

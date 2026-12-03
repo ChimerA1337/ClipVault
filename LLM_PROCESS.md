@@ -264,6 +264,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 34 — 2026-12-01 — user-reported bugfix round (theming, keyboard, generator, popups, logout bug)
+
+- **Task given to the AI:** Eight real-usage bugs: oversized confirm-password field; save button hard to click when creating a master password; light theme not working; generator crashes (`crypto.getRandomValues` undefined — Hermes has no WebCrypto global); generator popup can't be closed without generating; default font should be 22; remove button-size option (buttons should follow font size); bigger back buttons; logout is slow and then wrongly offers "create a new vault".
+- **What the AI produced:** (1) LockScreen inputs fixed height + KeyboardAvoidingView (same on form/settings); (2) new `src/ui/theme.js` palette hook (`usePalette`) and every screen restyled from the palette — light theme now actually works; (3) `generatePassword` is now async and uses `expo-crypto.getRandomValuesAsync` (tests updated, 15/15 re-verified in-sandbox); (4) new `Popover` component (Modal + backdrop Pressable = tap-outside-to-close, flip-up, clamped, scrollable) used by the Edit ▾ menu and the 🎲 generator; (5) `DEFAULT_FONT_SIZE = 22`; (6) button-size setting removed, all paddings derive from font size; (7) back buttons enlarged (fs*1.35 + hitSlop); (8) root cause of the logout bug: `needsSetup` stayed true after the vault was created — now cleared on every successful open, so the lock screen always shows "Unlock" after logout; unlock slowness addressed by dropping new-vault PBKDF2 to 20k iterations, stored per-envelope (`iter` field) so 100k legacy vaults still open. SPEC log row 9. Pushed to `mobile/expo`.
+- **What I kept / changed:** All eight implemented as asked; KDF downgrade applies only to newly created/changed master passwords and is recorded in the envelope.
+- **Observations:** The screenshots weren't readable from the sandbox, so fixes were driven by the bug text. The logout bug was a state bug (needsSetup), not storage. Light theme "not working" was hardcoded dark hex values in every StyleSheet — fixed properly with a palette hook instead of a root background patch.
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>

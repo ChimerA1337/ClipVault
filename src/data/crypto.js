@@ -49,10 +49,10 @@ function hmacSha256(key, data) {
 }
 
 // PBKDF2-HMAC-SHA256, implemented directly (hash.js's pbkdf2 export isn't
-// reliably importable across builds). 100k iterations, 32-byte key.
-export function deriveKey(master, saltBytes) {
+// reliably importable across builds). Iterations are configurable (stored in
+// the envelope); legacy vaults default to 100000.
+export function deriveKey(master, saltBytes, iterations = 100000) {
   const password = te.encode(master);
-  const iterations = 100000;
   const keylen = 32;
   const out = [];
   for (let block = 1; block <= Math.ceil(keylen / 32); block++) {
@@ -99,15 +99,15 @@ export function decrypt(iv, payload, dek) {
   return td.decode(ctr.decrypt(ct));
 }
 
-export async function wrapWithMaster(master, dek) {
+export async function wrapWithMaster(master, dek, iterations = 100000) {
   const salt = await randomBytes(16);
-  const kek = deriveKey(master, salt);
+  const kek = deriveKey(master, salt, iterations);
   const { iv, payload } = await encrypt(kek, encodeB64(dek));
-  return { salt: encodeB64(salt), iv: encodeB64(iv), wrappedDek: encodeB64(payload) };
+  return { salt: encodeB64(salt), iv: encodeB64(iv), wrappedDek: encodeB64(payload), iter: iterations };
 }
 
 export async function unwrapWithMaster(master, env) {
-  const kek = deriveKey(master, decodeB64(env.salt));
+  const kek = deriveKey(master, decodeB64(env.salt), env.iter || 100000);
   const pt = decrypt(decodeB64(env.iv), decodeB64(env.wrappedDek), kek); // throws on wrong master
   return decodeB64(pt);
 }

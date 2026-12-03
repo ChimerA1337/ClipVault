@@ -1,11 +1,17 @@
-// Lock / first-run screen. Eye toggle on the master password field (W-31).
+// Lock / first-run screen. Eye toggle on the master password (W-31),
+// keyboard-aware so the submit button is never covered, properly sized inputs.
 import { useState } from "react";
-import { StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import {
+  KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View,
+} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useVault } from "../viewmodel/VaultContext";
+import { usePalette } from "./theme";
 
 export default function LockScreen() {
-  const { needsSetup, busy, error, unlock, createVault, setError } = useVault();
+  const { needsSetup, busy, error, unlock, createVault, setError, settings } = useVault();
+  const t = usePalette(settings.theme);
+  const fs = settings.fontSize;
   const [master, setMaster] = useState("");
   const [confirm, setConfirm] = useState("");
   const [show, setShow] = useState(false);
@@ -19,7 +25,7 @@ export default function LockScreen() {
         setLocalError("Passwords do not match.");
         return;
       }
-      await createVault(master); // empty string -> no master password
+      await createVault(master);
     } else {
       if (!master) {
         setLocalError("Enter the master password.");
@@ -29,10 +35,15 @@ export default function LockScreen() {
     }
   }
 
+  const styles = makeStyles(t, fs);
+
   return (
-    <View style={styles.container}>
+    <KeyboardAvoidingView
+      style={[styles.container, { backgroundColor: t.bg }]}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
       <View style={styles.header}>
-        <Ionicons name="key" size={28} color="#4f8cff" />
+        <Ionicons name="key" size={fs} color={t.accent} />
         <Text style={styles.title}>{needsSetup ? "Create a master password" : "Unlock ClipVault"}</Text>
       </View>
       <Text style={styles.hint}>
@@ -44,7 +55,7 @@ export default function LockScreen() {
         <TextInput
           style={styles.input}
           placeholder="Master password"
-          placeholderTextColor="#9aa3b2"
+          placeholderTextColor={t.muted}
           secureTextEntry={!show}
           value={master}
           onChangeText={setMaster}
@@ -52,23 +63,29 @@ export default function LockScreen() {
           editable={!busy}
           testID="master-input"
         />
-        <TouchableOpacity onPress={() => setShow((s) => !s)} testID="master-eye">
-          <Ionicons name={show ? "eye-off" : "eye"} size={22} color="#9aa3b2" />
+        <TouchableOpacity onPress={() => setShow((s) => !s)} testID="master-eye" style={styles.eyeBtn}>
+          <Ionicons name={show ? "eye-off" : "eye"} size={fs} color={t.muted} />
         </TouchableOpacity>
       </View>
       {needsSetup ? (
         <TextInput
           style={styles.input}
           placeholder="Confirm master password"
-          placeholderTextColor="#9aa3b2"
+          placeholderTextColor={t.muted}
           secureTextEntry={!show}
           value={confirm}
           onChangeText={setConfirm}
           onSubmitEditing={submit}
           editable={!busy}
+          testID="master-confirm"
         />
       ) : null}
-      <TouchableOpacity style={[styles.btn, busy && styles.btnDisabled]} onPress={submit} disabled={busy} testID="unlock-btn">
+      <TouchableOpacity
+        style={[styles.btn, busy && styles.btnDisabled]}
+        onPress={submit}
+        disabled={busy}
+        testID="unlock-btn"
+      >
         <Text style={styles.btnText}>{busy ? "Unlocking…" : needsSetup ? "Create vault" : "Unlock"}</Text>
       </TouchableOpacity>
       {needsSetup ? (
@@ -77,23 +94,29 @@ export default function LockScreen() {
         </TouchableOpacity>
       ) : null}
       <Text style={styles.error}>{localError || error}</Text>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#14171c", padding: 24, justifyContent: "center" },
-  header: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 8 },
-  title: { color: "#e6e9ef", fontSize: 22, fontWeight: "700" },
-  hint: { color: "#9aa3b2", marginBottom: 16, fontSize: 13 },
-  pwRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  input: {
-    flex: 1, backgroundColor: "#1d2129", color: "#e6e9ef", borderRadius: 8,
-    padding: 10, marginBottom: 10, borderWidth: 1, borderColor: "#2c313c",
-  },
-  btn: { backgroundColor: "#4f8cff", borderRadius: 8, padding: 12, alignItems: "center", marginTop: 4 },
-  btnDisabled: { opacity: 0.6 },
-  btnText: { color: "#fff", fontWeight: "600" },
-  link: { color: "#4f8cff", marginTop: 14, textAlign: "center", fontSize: 13 },
-  error: { color: "#e5534b", marginTop: 10, minHeight: 18, fontSize: 13 },
-});
+function makeStyles(t, fs) {
+  return StyleSheet.create({
+    container: { flex: 1, padding: 24, justifyContent: "center" },
+    header: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 8 },
+    title: { color: t.text, fontSize: fs * 0.95, fontWeight: "700" },
+    hint: { color: t.muted, marginBottom: 16, fontSize: fs * 0.62 },
+    pwRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+    input: {
+      flex: 1, height: 46, backgroundColor: t.panel, color: t.text, borderRadius: 8,
+      paddingHorizontal: 12, marginBottom: 10, borderWidth: 1, borderColor: t.border, fontSize: fs * 0.75,
+    },
+    eyeBtn: {
+      height: 46, width: 46, alignItems: "center", justifyContent: "center",
+      backgroundColor: t.panel, borderWidth: 1, borderColor: t.border, borderRadius: 8,
+    },
+    btn: { backgroundColor: t.accent, borderRadius: 8, paddingVertical: 13, alignItems: "center", marginTop: 4 },
+    btnDisabled: { opacity: 0.6 },
+    btnText: { color: "#fff", fontWeight: "600", fontSize: fs * 0.75 },
+    link: { color: t.accent, marginTop: 14, textAlign: "center", fontSize: fs * 0.62 },
+    error: { color: t.danger, marginTop: 10, minHeight: 18, fontSize: fs * 0.62 },
+  });
+}

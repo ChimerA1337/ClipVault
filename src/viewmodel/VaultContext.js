@@ -64,6 +64,7 @@ export function VaultProvider({ children }) {
     try {
       await store.open(master || null);
       setUnlocked(true);
+      setNeedsSetup(false); // vault now exists — never show "create vault" again
       refreshAccounts();
       touch();
     } catch (e) {

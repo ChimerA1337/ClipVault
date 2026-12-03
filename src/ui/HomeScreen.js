@@ -1,13 +1,17 @@
-// Home: search + account list (fits one page, FlatList), header actions.
+// Home: search + account list (one page), header actions. Buttons scale with
+// the font size (no separate button-size option).
 import { useState } from "react";
 import { FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useVault } from "../viewmodel/VaultContext";
+import { usePalette } from "./theme";
 import AccountRow from "./AccountRow";
 import Toast from "./Toast";
 
 export default function HomeScreen() {
-  const { accounts, settings, setView, setEditing, lock, hasMaster, copyLabelFor } = useVault();
+  const { accounts, settings, setView, setEditing, lock, hasMaster } = useVault();
+  const t = usePalette(settings.theme);
+  const fs = settings.fontSize;
   const [query, setQuery] = useState("");
   const [toast, setToast] = useState("");
 
@@ -18,30 +22,29 @@ export default function HomeScreen() {
       )
     : accounts;
 
-  const fs = settings.fontSize;
-  const btnPad = settings.btnSize === "sm" ? 5 : settings.btnSize === "lg" ? 11 : 8;
+  const styles = makeStyles(t, fs);
 
   return (
-    <View style={[styles.container, { paddingTop: 48 }]}>
-      <View style={[styles.header, { paddingVertical: btnPad }]}>
+    <View style={styles.container}>
+      <View style={styles.header}>
         <TextInput
-          style={[styles.search, { fontSize: fs * 0.85 }]}
+          style={styles.search}
           placeholder="Search accounts…"
-          placeholderTextColor="#9aa3b2"
+          placeholderTextColor={t.muted}
           value={query}
           onChangeText={setQuery}
           testID="search"
         />
-        <TouchableOpacity style={[styles.iconBtn, { padding: btnPad }]} onPress={() => { setEditing(null); setView("account"); }} testID="add-btn">
-          <Ionicons name="add" size={20} color="#fff" />
+        <TouchableOpacity style={styles.iconBtn} onPress={() => { setEditing(null); setView("account"); }} testID="add-btn">
+          <Ionicons name="add" size={fs} color="#fff" />
         </TouchableOpacity>
-        <TouchableOpacity style={[styles.iconBtn, { padding: btnPad }]} onPress={() => setView("settings")} testID="settings-btn">
-          <Ionicons name="settings" size={18} color="#e6e9ef" />
+        <TouchableOpacity style={styles.iconBtn} onPress={() => setView("settings")} testID="settings-btn">
+          <Ionicons name="settings" size={fs * 0.85} color={t.text} />
         </TouchableOpacity>
         {hasMaster() ? (
-          <TouchableOpacity style={[styles.iconBtn, { padding: btnPad }]} onPress={lock} testID="logout-btn">
-            <Ionicons name="log-out" size={18} color="#e6e9ef" />
-            <Text style={[styles.logoutText, { fontSize: fs * 0.8 }]}>Log out</Text>
+          <TouchableOpacity style={styles.iconBtn} onPress={lock} testID="logout-btn">
+            <Ionicons name="log-out" size={fs * 0.85} color={t.text} />
+            <Text style={styles.logoutText}>Log out</Text>
           </TouchableOpacity>
         ) : null}
       </View>
@@ -56,7 +59,7 @@ export default function HomeScreen() {
           />
         )}
         ListEmptyComponent={
-          <Text style={[styles.empty, { fontSize: fs * 0.9 }]}>
+          <Text style={styles.empty}>
             {accounts.length === 0 ? "No accounts yet. Tap + to add one." : "No matches."}
           </Text>
         }
@@ -67,17 +70,23 @@ export default function HomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#14171c" },
-  header: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: "#2c313c" },
-  search: {
-    flex: 1, backgroundColor: "#1d2129", color: "#e6e9ef", borderRadius: 8,
-    paddingHorizontal: 10, paddingVertical: 8, borderWidth: 1, borderColor: "#2c313c",
-  },
-  iconBtn: {
-    flexDirection: "row", alignItems: "center", gap: 4,
-    backgroundColor: "#1d2129", borderRadius: 6, borderWidth: 1, borderColor: "#2c313c",
-  },
-  logoutText: { color: "#e6e9ef" },
-  empty: { color: "#9aa3b2", textAlign: "center", marginTop: 24 },
-});
+function makeStyles(t, fs) {
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: t.bg, paddingTop: 48 },
+    header: {
+      flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12,
+      paddingVertical: fs * 0.35, borderBottomWidth: 1, borderBottomColor: t.border,
+    },
+    search: {
+      flex: 1, backgroundColor: t.panel, color: t.text, borderRadius: 8,
+      paddingHorizontal: 10, height: fs * 1.7, borderWidth: 1, borderColor: t.border, fontSize: fs * 0.72,
+    },
+    iconBtn: {
+      flexDirection: "row", alignItems: "center", gap: 4,
+      backgroundColor: t.panel, borderRadius: 6, borderWidth: 1, borderColor: t.border,
+      paddingHorizontal: fs * 0.4, height: fs * 1.7,
+    },
+    logoutText: { color: t.text, fontSize: fs * 0.62 },
+    empty: { color: t.muted, textAlign: "center", marginTop: 24, fontSize: fs * 0.7 },
+  });
+}

@@ -5,7 +5,7 @@ export const DEFAULT_CLIPBOARD_TTL = 30;
 export const MAX_CLIPBOARD_TTL = 3600;
 export const MIN_FONT_SIZE = 10;
 export const MAX_FONT_SIZE = 42;
-export const DEFAULT_FONT_SIZE = 14;
+export const DEFAULT_FONT_SIZE = 22;
 export const MIN_PW_LEN = 8;
 export const MAX_PW_LEN = 64;
 export const DEFAULT_AUTO_LOCK = 300; // seconds
@@ -61,9 +61,9 @@ const CHARSETS = {
   symbols: "!@#$%^&*()-_=+[]{};:,.?",
 };
 
-// Crypto-secure random via WebCrypto getRandomValues (Hermes supports it);
-// injectable rand for tests.
-export function generatePassword({ length, lower, upper, numbers, symbols }, rand) {
+// Crypto-secure randomness: expo-crypto (Hermes has no globalThis.crypto).
+// randAsync is injectable for tests.
+export async function generatePassword({ length, lower, upper, numbers, symbols }, randAsync) {
   const sets = [];
   if (lower) sets.push(CHARSETS.lower);
   if (upper) sets.push(CHARSETS.upper);
@@ -73,13 +73,12 @@ export function generatePassword({ length, lower, upper, numbers, symbols }, ran
   if (sets.length === 0 || !Number.isFinite(n0)) return null;
   const n = Math.min(MAX_PW_LEN, Math.max(MIN_PW_LEN, n0));
   const randFn =
-    rand ||
-    ((count) => {
-      const a = new Uint32Array(count);
-      globalThis.crypto.getRandomValues(a);
-      return a;
+    randAsync ||
+    (async (count) => {
+      const C = require("expo-crypto");
+      return C.getRandomValuesAsync(count);
     });
-  const r = randFn(n);
+  const r = await randFn(n);
   const out = sets.map((s, i) => s[r[i] % s.length]);
   const all = sets.join("");
   for (let i = sets.length; i < n; i++) out.push(all[r[i] % all.length]);

@@ -1,18 +1,22 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { useVault } from "../viewmodel/VaultContext";
+import { usePalette } from "./theme";
 
 export default function Toast({ message }) {
+  const { settings } = useVault();
+  const t = usePalette(settings.theme);
   const [visible, setVisible] = useState(false);
   useEffect(() => {
     if (!message) return;
     setVisible(true);
-    const t = setTimeout(() => setVisible(false), 2600);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setVisible(false), 2600);
+    return () => clearTimeout(timer);
   }, [message]);
   if (!visible || !message) return null;
   return (
-    <View style={styles.toast}>
-      <Text style={styles.text}>{message}</Text>
+    <View style={[styles.toast, { backgroundColor: t.panel, borderColor: t.accent }]}>
+      <Text style={[styles.text, { color: t.text, fontSize: settings.fontSize * 0.62 }]}>{message}</Text>
     </View>
   );
 }
@@ -20,8 +24,7 @@ export default function Toast({ message }) {
 const styles = StyleSheet.create({
   toast: {
     position: "absolute", bottom: 24, left: 24, right: 24,
-    backgroundColor: "#1d2129", borderColor: "#4f8cff", borderWidth: 1,
-    borderRadius: 8, padding: 10, zIndex: 100,
+    borderWidth: 1, borderRadius: 8, padding: 10, zIndex: 100,
   },
-  text: { color: "#e6e9ef", textAlign: "center" },
+  text: { textAlign: "center" },
 });

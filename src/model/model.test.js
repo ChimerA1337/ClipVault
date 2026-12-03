@@ -75,23 +75,23 @@ describe("account rules (add/update/remove)", () => {
 });
 
 describe("generatePassword", () => {
-  const rand = (n) => Array.from({ length: n }, (_, i) => (i * 2654435761) % 4294967296);
+  const rand = async (n) => Uint32Array.from({ length: n }, (_, i) => (i * 2654435761) % 4294967296);
 
-  it("respects length and clamps", () => {
-    expect(generatePassword({ length: 20, lower: true }, rand).length).toBe(20);
-    expect(generatePassword({ length: 1, lower: true }, rand).length).toBe(MIN_PW_LEN);
-    expect(generatePassword({ length: 999, lower: true }, rand).length).toBe(MAX_PW_LEN);
+  it("respects length and clamps", async () => {
+    expect((await generatePassword({ length: 20, lower: true }, rand)).length).toBe(20);
+    expect((await generatePassword({ length: 1, lower: true }, rand)).length).toBe(MIN_PW_LEN);
+    expect((await generatePassword({ length: 999, lower: true }, rand)).length).toBe(MAX_PW_LEN);
   });
 
-  it("uses only selected charsets and includes each selected one", () => {
-    const pw = generatePassword({ length: 24, lower: true, upper: false, numbers: true, symbols: true }, rand);
+  it("uses only selected charsets and includes each selected one", async () => {
+    const pw = await generatePassword({ length: 24, lower: true, upper: false, numbers: true, symbols: true }, rand);
     expect(/[a-z]/.test(pw)).toBe(true);
     expect(/[0-9]/.test(pw)).toBe(true);
     expect(/[!@#$%^&*()\-_=+\[\]{};:,.?]/.test(pw)).toBe(true);
     expect(/[A-Z]/.test(pw)).toBe(false);
   });
 
-  it("returns null when no charset selected", () => {
-    expect(generatePassword({ length: 20, lower: false, upper: false, numbers: false, symbols: false }, rand)).toBeNull();
+  it("returns null when no charset selected", async () => {
+    expect(await generatePassword({ length: 20, lower: false, upper: false, numbers: false, symbols: false }, rand)).toBeNull();
   });
 });

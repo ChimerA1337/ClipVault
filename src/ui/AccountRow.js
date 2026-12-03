@@ -1,17 +1,19 @@
-// Account row: info + equal-width action button grid that wraps downward (W-30).
-// Buttons: Copy Password, Copy Username/Email, Edit ▾ dropdown (Edit / Show
-// password), Delete. Dropdown anchors to the Edit button and flips upward when
-// there is no room below (W-35).
+// Account row: info + equal-width action button grid wrapping downward (W-30).
+// Buttons: Copy Password, Copy Username/Email, Edit ▾ (popover with Edit /
+// Show password), Delete. The popover closes on outside tap (W-35).
 import { useRef, useState } from "react";
-import { Dimensions, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Dimensions, Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useVault } from "../viewmodel/VaultContext";
 import { copyLabelFor } from "../model";
+import { usePalette } from "./theme";
+import Popover from "./Popover";
 
 export default function AccountRow({ account, onEdit, onToast }) {
-  const { copySecret, deleteAccount, readPassword, copyLabelFor: labelFor } = useVault();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [menuUp, setMenuUp] = useState(false);
+  const { copySecret, deleteAccount, readPassword, settings } = useVault();
+  const t = usePalette(settings.theme);
+  const fs = settings.fontSize;
+  const [menu, setMenu] = useState(null); // {x, y, h, up}
   const [reveal, setReveal] = useState(null);
   const editRef = useRef(null);
 
@@ -26,13 +28,12 @@ export default function AccountRow({ account, onEdit, onToast }) {
 
   function openMenu() {
     editRef.current?.measureInWindow((x, y, w, h) => {
-      setMenuUp(y > Dimensions.get("window").height * 0.5);
-      setMenuOpen(true);
+      setMenu({ x, y, h, up: y > Dimensions.get("window").height * 0.5 });
     });
   }
 
   async function showPassword() {
-    setMenuOpen(false);
+    setMenu(null);
     try {
       setReveal(await readPassword(account.name));
     } catch (e) {
@@ -41,7 +42,7 @@ export default function AccountRow({ account, onEdit, onToast }) {
   }
 
   async function remove() {
-    setMenuOpen(false);
+    setMenu(null);
     try {
       await deleteAccount(account.name);
       onToast(`Deleted ${account.name}`);
@@ -50,8 +51,8 @@ export default function AccountRow({ account, onEdit, onToast }) {
     }
   }
 
-  const label = (labelFor || copyLabelFor)(account);
-  const btn = [styles.actionBtn, styles.btnSize];
+  const styles = makeStyles(t, fs);
+  const label = copyLabelFor(account);
 
   return (
     <View style={styles.row}>
@@ -63,35 +64,38 @@ export default function AccountRow({ account, onEdit, onToast }) {
         </Text>
       </View>
       <View style={styles.grid}>
-        <TouchableOpacity style={[...btn, styles.primary]} onPress={() => copy(account.name, false)} testID={`copy-pw-${account.name}`}>
+        <TouchableOpacity style={[styles.actionBtn, styles.primary]} onPress={() => copy(account.name, false)} testID={`copy-pw-${account.name}`}>
           <Text style={styles.primaryText}>Copy Password</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={btn} onPress={() => copy(account.name, true)} testID={`copy-user-${account.name}`}>
+        <TouchableOpacity style={styles.actionBtn} onPress={() => copy(account.name, true)} testID={`copy-user-${account.name}`}>
           <Text style={styles.actionText}>{label}</Text>
         </TouchableOpacity>
-        <View style={styles.menuWrap}>
-          <TouchableOpacity ref={editRef} style={btn} onPress={openMenu} testID={`edit-${account.name}`}>
-            <Text style={styles.actionText}>Edit ▾</Text>
-          </TouchableOpacity>
-          {menuOpen ? (
-            <View style={[styles.menu, menuUp ? styles.menuUp : styles.menuDown]}>
-              <ScrollView style={{ maxHeight: 140 }}>
-                <TouchableOpacity style={styles.menuItem} onPress={() => { setMenuOpen(false); onEdit(account); }}>
-                  <Text style={styles.actionText}>Edit account</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.menuItem} onPress={showPassword} testID={`show-pw-${account.name}`}>
-                  <Text style={styles.actionText}>Show password</Text>
-                </TouchableOpacity>
-              </ScrollView>
-            </View>
-          ) : null}
-        </View>
-        <TouchableOpacity style={[...btn, styles.danger]} onPress={remove} testID={`del-${account.name}`}>
-          <Ionicons name="trash" size={16} color="#e5534b" />
+        <TouchableOpacity ref={editRef} style={styles.actionBtn} onPress={openMenu} testID={`edit-${account.name}`}>
+          <Text style={styles.actionText}>Edit ▾</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={[styles.actionBtn, styles.danger]} onPress={remove} testID={`del-${account.name}`}>
+          <Ionicons name="trash" size={fs * 0.8} color={t.danger} />
         </TouchableOpacity>
       </View>
+      <Popover
+        visible={menu !== null}
+        onClose={() => setMenu(null)}
+        x={menu?.x || 8}
+        y={menu?.y || 8}
+        height={menu?.h || 40}
+        up={menu?.up}
+        width={220}
+        t={t}
+      >
+        <TouchableOpacity style={styles.menuItem} onPress={() => { setMenu(null); onEdit(account); }}>
+          <Text style={styles.actionText}>Edit account</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.menuItem} onPress={showPassword} testID={`show-pw-${account.name}`}>
+          <Text style={styles.actionText}>Show password</Text>
+        </TouchableOpacity>
+      </Popover>
       <Modal visible={reveal !== null} transparent onRequestClose={() => setReveal(null)}>
-        <View style={styles.overlay}>
+        <PressableWrap onClose={() => setReveal(null)} t={t}>
           <View style={styles.card}>
             <Text style={styles.cardTitle}>{account.name}</Text>
             <Text style={styles.pw} selectable testID="revealed-pw">{reveal}</Text>
@@ -99,45 +103,40 @@ export default function AccountRow({ account, onEdit, onToast }) {
               <Text style={styles.primaryText}>Close</Text>
             </TouchableOpacity>
           </View>
-        </View>
+        </PressableWrap>
       </Modal>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    backgroundColor: "#1d2129", borderRadius: 8, padding: 10, marginBottom: 8,
-    borderWidth: 1, borderColor: "#2c313c",
-  },
-  info: { marginBottom: 8 },
-  name: { color: "#e6e9ef", fontWeight: "600" },
-  username: { color: "#9aa3b2", fontSize: 12 },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  actionBtn: {
-    flexGrow: 1, flexBasis: "45%", alignItems: "center", justifyContent: "center",
-    paddingVertical: 8, borderRadius: 6, borderWidth: 1, borderColor: "#2c313c",
-    backgroundColor: "#14171c", minHeight: 34,
-  },
-  btnSize: {},
-  primary: { backgroundColor: "#4f8cff", borderColor: "#4f8cff" },
-  primaryText: { color: "#fff", fontSize: 13, fontWeight: "600" },
-  actionText: { color: "#e6e9ef", fontSize: 13 },
-  danger: { borderColor: "#e5534b" },
-  menuWrap: { flexGrow: 1, flexBasis: "45%", position: "relative" },
-  menu: {
-    position: "absolute", left: 0, right: 0, zIndex: 50,
-    backgroundColor: "#1d2129", borderWidth: 1, borderColor: "#4f8cff",
-    borderRadius: 6, overflow: "hidden",
-  },
-  menuDown: { top: 38 },
-  menuUp: { bottom: 38 },
-  menuItem: { padding: 10, borderBottomWidth: 1, borderBottomColor: "#2c313c" },
-  overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)", justifyContent: "center", padding: 24 },
-  card: { backgroundColor: "#14171c", borderRadius: 10, padding: 16, borderWidth: 1, borderColor: "#2c313c" },
-  cardTitle: { color: "#e6e9ef", fontWeight: "700", marginBottom: 8 },
-  pw: {
-    backgroundColor: "#1d2129", borderRadius: 6, padding: 10, color: "#e6e9ef",
-    marginBottom: 12, fontSize: 13,
-  },
-});
+function PressableWrap({ onClose, t, children }) {
+  return (
+    <Pressable style={[styles2.overlay, { backgroundColor: "rgba(0,0,0,0.55)" }]} onPress={onClose}>
+      <View>{children}</View>
+    </Pressable>
+  );
+}
+const styles2 = StyleSheet.create({ overlay: { flex: 1, justifyContent: "center", padding: 24 } });
+
+function makeStyles(t, fs) {
+  return StyleSheet.create({
+    row: { backgroundColor: t.panel, borderRadius: 8, padding: fs * 0.45, marginBottom: 8, borderWidth: 1, borderColor: t.border },
+    info: { marginBottom: 8 },
+    name: { color: t.text, fontWeight: "600", fontSize: fs * 0.8 },
+    username: { color: t.muted, fontSize: fs * 0.58 },
+    grid: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+    actionBtn: {
+      flexGrow: 1, flexBasis: "45%", alignItems: "center", justifyContent: "center",
+      paddingVertical: fs * 0.38, borderRadius: 6, borderWidth: 1,
+      borderColor: t.border, backgroundColor: t.bg, minHeight: fs * 1.5,
+    },
+    primary: { backgroundColor: t.accent, borderColor: t.accent },
+    primaryText: { color: "#fff", fontSize: fs * 0.62, fontWeight: "600" },
+    actionText: { color: t.text, fontSize: fs * 0.62 },
+    danger: { borderColor: t.danger },
+    menuItem: { padding: 10, borderBottomWidth: 1, borderBottomColor: t.border },
+    card: { backgroundColor: t.panel, borderRadius: 10, padding: 16, borderWidth: 1, borderColor: t.border },
+    cardTitle: { color: t.text, fontWeight: "700", marginBottom: 8, fontSize: fs * 0.8 },
+    pw: { backgroundColor: t.bg, borderRadius: 6, padding: 10, color: t.text, marginBottom: 12, fontSize: fs * 0.62 },
+  });
+}
