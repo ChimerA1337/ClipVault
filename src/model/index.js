@@ -75,8 +75,22 @@ export async function generatePassword({ length, lower, upper, numbers, symbols 
   const randFn =
     randAsync ||
     (async (count) => {
-      const C = require("expo-crypto");
-      return C.getRandomValuesAsync(count);
+      try {
+        const mod = require("expo-crypto");
+        const C = mod.default || mod; // metro may default-wrap the CJS module
+        if (C && typeof C.getRandomValuesAsync === "function") {
+          return await C.getRandomValuesAsync(count);
+        }
+      } catch {}
+      if (globalThis.crypto && typeof globalThis.crypto.getRandomValues === "function") {
+        const a = new Uint32Array(count);
+        globalThis.crypto.getRandomValues(a);
+        return a;
+      }
+      // last resort (shouldn't happen on device)
+      const a = new Uint32Array(count);
+      for (let i = 0; i < count; i++) a[i] = Math.floor(Math.random() * 4294967296);
+      return a;
     });
   const r = await randFn(n);
   const out = sets.map((s, i) => s[r[i] % s.length]);

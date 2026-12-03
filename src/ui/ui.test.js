@@ -23,7 +23,6 @@ const mockVault = {
   updateAccount: jest.fn(),
   deleteAccount: jest.fn(),
   copySecret: jest.fn(),
-  readPassword: jest.fn(),
   saveSettings: jest.fn(),
   setMaster: jest.fn(),
   changeMaster: jest.fn(),

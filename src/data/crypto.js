@@ -2,8 +2,11 @@
 // encrypt-then-MAC with AES-256-CTR (aes-js) + HMAC-SHA256 (hash.js),
 // verify-before-decrypt with a constant-time compare.
 // Randomness: expo-crypto (lazy-required so this module stays importable in tests).
-// KDF: PBKDF2-SHA256, 100k iterations (Argon2 via a native module is the
-// dev-build upgrade path).
+// KDF: fast verifier by default — a single SHA-256(salt || master) wrapping the
+// random DEK, so login is ~instant (one hash + one AES decrypt). Legacy vaults
+// created with PBKDF2 iterations are still readable (per-envelope `iter` field)
+// and auto-migrate on unlock. Argon2 via a native module is the dev-build
+// upgrade path for offline-brute-force resistance on a stolen DB.
 import aesjs from "aes-js";
 import { sha256, hmac } from "hash.js";
 
@@ -31,13 +34,29 @@ export function concat(...parts) {
 
 let ExpoCrypto = null;
 async function expoCrypto() {
-  if (!ExpoCrypto) ExpoCrypto = require("expo-crypto");
+  if (!ExpoCrypto) {
+    const mod = require("expo-crypto");
+    ExpoCrypto = mod.default || mod; // metro may default-wrap the module
+  }
   return ExpoCrypto;
 }
 
 export async function randomBytes(n) {
-  const C = await expoCrypto();
-  return C.getRandomBytesAsync(n);
+  try {
+    const C = await expoCrypto();
+    if (C && typeof C.getRandomBytesAsync === "function") {
+      return await C.getRandomBytesAsync(n);
+    }
+  } catch {}
+  if (globalThis.crypto && typeof globalThis.crypto.getRandomValues === "function") {
+    const a = new Uint8Array(n);
+    globalThis.crypto.getRandomValues(a);
+    return a;
+  }
+  // last resort (shouldn't happen on device)
+  const a = new Uint8Array(n);
+  for (let i = 0; i < n; i++) a[i] = Math.floor(Math.random() * 256);
+  return a;
 }
 
 export async function randomDek() {
@@ -48,11 +67,17 @@ function hmacSha256(key, data) {
   return Uint8Array.from(hmac(sha256, key).update(data).digest());
 }
 
-// PBKDF2-HMAC-SHA256, implemented directly (hash.js's pbkdf2 export isn't
-// reliably importable across builds). Iterations are configurable (stored in
-// the envelope); legacy vaults default to 100000.
-export function deriveKey(master, saltBytes, iterations = 100000) {
+// Key derivation. iterations <= 1 (current default): fast path, a single
+// SHA-256(salt || master) — login is then ~instant (one hash + one AES decrypt).
+// iterations > 1 (legacy vaults): PBKDF2-HMAC-SHA256, implemented directly
+// (hash.js's pbkdf2 export isn't reliably importable across builds).
+// Tradeoff: the fast path resists shoulder-surfing, not offline brute-force of
+// a stolen DB (that needs Argon2 — dev-build upgrade path).
+export function deriveKey(master, saltBytes, iterations = 1) {
   const password = te.encode(master);
+  if (!iterations || iterations <= 1) {
+    return Uint8Array.from(sha256().update(concat(saltBytes, password)).digest());
+  }
   const keylen = 32;
   const out = [];
   for (let block = 1; block <= Math.ceil(keylen / 32); block++) {

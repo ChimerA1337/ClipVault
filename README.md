@@ -25,7 +25,7 @@ clipboard auto-clears after a configurable TTL. A master password is optional.
 │                              │  auto-lock clamping, copyLabelFor,
 │                              │  generatePassword (pure, unit-tested)
 │  Data — src/data/            │  db.js (expo-sqlite schema + queries),
-│                              │  crypto.js (PBKDF2-SHA256 + AES-256-CTR/
+│                              │  crypto.js (SHA-256 verifier + AES-256-CTR/
 │                              │  HMAC-SHA256 encrypt-then-MAC), vault.js
 │                              │  (VaultStore: DEK, master-password wrap, CRUD)
 │  Service — src/service/      │  clipboard.js: copy + timed auto-clear
@@ -83,15 +83,22 @@ delete app data. To start over with an empty vault:
 
 - SQLite file lives in the app sandbox; **password columns are always encrypted**
   (AES-256-CTR + HMAC-SHA256 under a random DEK) — never plaintext.
-- With a master password, the DEK is wrapped with a PBKDF2-SHA256-derived key
-  (100k iterations) stored in the `meta` table, and the app starts locked.
+- With a master password, the DEK is wrapped under a key derived from the
+  master password with a single SHA-256(salt + master) — a fast verifier, so
+  unlocking is effectively instant (one hash + one AES decrypt) — stored in the
+  `meta` table, and the app starts locked. Vaults created by older versions
+  with PBKDF2 iterations remain readable (per-envelope `iter` field) and are
+  transparently re-wrapped at the fast verifier on the next successful unlock.
+  Tradeoff: the fast verifier resists shoulder-surfing, not offline brute-force
+  of a stolen DB file (that needs Argon2 — see below).
 - Without a master password the DEK is stored in `meta` (device-local; protects
   the file at rest on this device, not against someone opening the app).
 - `allowBackup` should be disabled / DB excluded from backups on Android;
   no secrets in logs, git, or docs (`*.db` gitignored).
-- RN has no Node crypto: `expo-crypto` (randomness), `hash.js` (PBKDF2/HMAC),
-  `aes-js@3.x` (AES-CTR). Argon2/AES-GCM via a native module is the dev-build
-  upgrade path (`npx expo prebuild` + `npx expo run:android`).
+- RN has no Node crypto: `expo-crypto` (randomness), `hash.js` (SHA-256/HMAC),
+  `aes-js@3.x` (AES-CTR). Argon2 (stronger master-password KDF) / AES-GCM via a
+  native module is the dev-build upgrade path (`npx expo prebuild` +
+  `npx expo run:android`).
 
 ## Dependencies & audit
 

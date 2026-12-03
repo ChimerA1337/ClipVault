@@ -4,8 +4,8 @@ import * as db from "./db";
 import * as crypto from "./crypto";
 import { domainError, assertCanAdd, applyUpdate, toAccountInfo, DEFAULT_CLIPBOARD_TTL, DEFAULT_FONT_SIZE, DEFAULT_AUTO_LOCK } from "../model";
 
-const KDF_ITERATIONS = 20000; // 100k is too slow on a phone CPU in JS; stored per-envelope
-const KDF_LABEL = `pbkdf2-sha256-${KDF_ITERATIONS}-aes256ctr-hmac`;
+const KDF_ITERATIONS = 1; // fast verifier: single SHA-256 (see crypto.js); legacy slow vaults auto-migrate on unlock
+const KDF_LABEL = "sha256-salt-aes256ctr-hmac";
 
 export const DEFAULT_SETTINGS = {
   theme: "system", // light | dark | system
@@ -97,7 +97,7 @@ export class VaultStore {
     const envelope = JSON.stringify({
       version: 2,
       kdf: KDF_LABEL,
-      dekWrap: this.masterWrap ? "pbkdf2" : "plain",
+      dekWrap: this.masterWrap ? "sha256" : "plain",
       salt: this.masterWrap ? this.masterWrap.salt : undefined,
       iv: this.masterWrap ? this.masterWrap.iv : undefined,
       wrappedDek: this.masterWrap ? this.masterWrap.wrappedDek : undefined,

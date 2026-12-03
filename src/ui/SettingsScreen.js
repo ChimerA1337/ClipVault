@@ -79,7 +79,7 @@ export default function SettingsScreen({ onBack, onToast }) {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 56 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 56, paddingBottom: 160 }}>
         <View style={styles.header}>
           <TouchableOpacity onPress={onBack} testID="back-btn" style={styles.backBtn} hitSlop={12}>
             <Ionicons name="arrow-back" size={fs * 1.35} color={t.text} />
@@ -104,7 +104,7 @@ export default function SettingsScreen({ onBack, onToast }) {
         <Text style={styles.h3}>Clipboard</Text>
         <View style={styles.row}>
           <Text style={styles.checkText}>Clear after</Text>
-          <TextInput style={[styles.numInput, { width: 70 }]} keyboardType="numeric" value={ttlOff ? "0" : ttl}
+          <TextInput style={styles.numInput} keyboardType="numeric" value={ttlOff ? "0" : ttl}
             onChangeText={setTtl} editable={!ttlOff} testID="ttl" />
           <Text style={styles.checkText}>s</Text>
           <TouchableOpacity style={styles.smallBtn} onPress={() => applyNumber(ttlOff ? 0 : ttl, setTtl, "ttl", MAX_CLIPBOARD_TTL)} testID="ttl-save">
@@ -122,7 +122,7 @@ export default function SettingsScreen({ onBack, onToast }) {
 
         <Text style={styles.h3}>Auto-lock after idle (0 = off, max {MAX_AUTO_LOCK}s)</Text>
         <View style={styles.row}>
-          <TextInput style={[styles.numInput, { width: 70 }]} keyboardType="numeric" value={autoLock}
+          <TextInput style={styles.numInput} keyboardType="numeric" value={autoLock}
             onChangeText={setAutoLock} testID="autolock" />
           <Text style={styles.checkText}>s</Text>
           <TouchableOpacity style={styles.smallBtn} onPress={() => applyNumber(autoLock, setAutoLock, "autoLockSecs", MAX_AUTO_LOCK)} testID="autolock-save">
@@ -196,11 +196,11 @@ function makeStyles(t, fs) {
     row: { flexDirection: "row", alignItems: "center", gap: 8 },
     numInput: {
       backgroundColor: t.panel, color: t.text, borderRadius: 8, paddingHorizontal: 10,
-      height: fs * 1.7, borderWidth: 1, borderColor: t.border, width: 90, fontSize: fs * 0.68,
+      height: fs * 1.9, borderWidth: 1, borderColor: t.border, width: fs * 3.4, fontSize: fs * 0.68,
     },
     input: {
       backgroundColor: t.panel, color: t.text, borderRadius: 8, paddingHorizontal: 10,
-      height: fs * 1.8, borderWidth: 1, borderColor: t.border, marginBottom: 8, fontSize: fs * 0.7,
+      height: fs * 1.9, borderWidth: 1, borderColor: t.border, marginBottom: 8, fontSize: fs * 0.7,
     },
     smallBtn: { backgroundColor: t.accent, borderRadius: 6, paddingHorizontal: 12, paddingVertical: fs * 0.4 },
     smallBtnText: { color: "#fff", fontWeight: "600", fontSize: fs * 0.62 },

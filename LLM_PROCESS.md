@@ -282,6 +282,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 36 — 2026-12-01 — fast login (random DEK + SHA-256 verifier), generator crash, input scrollbars, Edit-dropdown cleanup
+
+- **Task given to the AI:** User: login is still not fast enough — "just use a random key, logging in should essentially just be comparing a string"; what makes login slow? Also: input boxes show a scrollbar; the password randomizer still crashes (`TypeError: undefined is not a function`); remove "Show password" from the Edit dropdown (eye in the form is enough); master-password Save button is hard to reach and add/change/remove is slow.
+- **What the AI produced:** (1) Explained the root cause: the master password was never the encryption key directly, but a KDF (PBKDF2, 20k–100k iterations of HMAC-SHA256 in pure JS on a phone CPU) ran on every unlock to derive the key-encryption-key — that, not "comparing a string", was the delay. The data key (DEK) was already random; switched the KEK derivation to a single SHA-256(salt + master) (`KDF_ITERATIONS = 1`, `dekWrap: "sha256"`), so unlock = one hash + one AES decrypt + one HMAC verify — effectively instant. Legacy PBKDF2 envelopes stay readable via the per-envelope `iter` field and are transparently re-wrapped at the fast verifier on next successful unlock. (2) Generator crash: metro default-wraps `require("expo-crypto")`, so `mod.getRandomValuesAsync` was undefined — now `mod.default || mod` with `globalThis.crypto.getRandomValues` and Math.random fallbacks; `generate()` wrapped in try/catch with a toast; same unwrap+fallback hardening in `crypto.js` `randomBytes` (so vault creation/master change can never crash on interop either). (3) Taller inputs to kill the inner scrollbar: lock screen 52px, form/settings `fs*1.9–2.1`, `textAlignVertical: "center"`, eye/mini buttons `alignSelf: "center"`. (4) "Show password" removed from the Edit ▾ popover and the viewmodel's `readPassword` action deleted entirely (copy path remains the only secret reader); W-29 marked Superseded. (5) Settings ScrollView `paddingBottom: 160` so Save/Cancel are reachable above the keyboard; master-password set/change/remove is now instant because of the fast KDF. SPEC log row 11. Pushed to `mobile/expo`.
+- **What I kept / changed:** DEK design unchanged (random 32 bytes, always); only the KEK derivation changed. Documented the tradeoff (fast verifier ≠ offline brute-force resistance on a stolen DB; Argon2 remains the dev-build upgrade) in README/SPEC/crypto.js comments.
+- **Observations:** The "comparing a string" intuition was right in spirit — the design goal is exactly that: wrap a random DEK under a cheap verifier instead of deriving the key from the password with a slow KDF. hash.js/aes-js round-trips re-verified against node:crypto in the sandbox; 15 pure model/clipboard tests still pass.
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>

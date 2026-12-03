@@ -113,12 +113,6 @@ export function VaultProvider({ children }) {
     return clampTtl(settings.ttl);
   }, [settings.ttl]);
 
-  const readPassword = useCallback(async (name) => {
-    const pw = await store.readSecret(name, false);
-    touch();
-    return pw;
-  }, []);
-
   const saveSettings = useCallback((patch) => {
     if (patch.fontSize !== undefined) {
       const n = parseFontSize(patch.fontSize);
@@ -140,7 +134,7 @@ export function VaultProvider({ children }) {
     unlocked, needsSetup, busy, error, accounts, settings, view,
     setView, editing, setEditing,
     unlock, createVault, lock, addAccount, updateAccount, deleteAccount,
-    copySecret, readPassword, saveSettings, setMaster, changeMaster, removeMaster,
+    copySecret, saveSettings, setMaster, changeMaster, removeMaster,
     hasMaster: () => store.hasMaster(),
     copyLabelFor, setError,
   }), [unlocked, needsSetup, busy, error, accounts, settings, view, editing]);

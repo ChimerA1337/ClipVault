@@ -106,12 +106,12 @@ function makeStyles(t, fs) {
     hint: { color: t.muted, marginBottom: 16, fontSize: fs * 0.62 },
     pwRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 10 },
     input: {
-      flex: 1, height: 46, backgroundColor: t.panel, color: t.text, borderRadius: 8,
+      flex: 1, height: 52, backgroundColor: t.panel, color: t.text, borderRadius: 8,
       paddingHorizontal: 12, marginBottom: 10, borderWidth: 1, borderColor: t.border, fontSize: fs * 0.75,
       textAlignVertical: "center",
     },
     eyeBtn: {
-      height: 46, width: 46, alignSelf: "center", alignItems: "center", justifyContent: "center",
+      height: 52, width: 52, alignSelf: "center", alignItems: "center", justifyContent: "center",
       backgroundColor: t.panel, borderWidth: 1, borderColor: t.border, borderRadius: 8,
     },
     btn: { backgroundColor: t.accent, borderRadius: 8, paddingVertical: 13, alignItems: "center", marginTop: 4 },

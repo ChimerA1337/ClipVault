@@ -43,11 +43,15 @@ export default function AccountFormScreen({ onDone, onToast }) {
   }
 
   async function generate() {
-    const pw = await generatePassword({ length: len, ...chars }); // expo-crypto randomness
-    if (pw) {
-      setForm({ ...form, password: pw });
-      setGen(null);
-      onToast(`Generated a ${pw.length}-character password`);
+    try {
+      const pw = await generatePassword({ length: len, ...chars }); // expo-crypto randomness
+      if (pw) {
+        setForm({ ...form, password: pw });
+        setGen(null);
+        onToast(`Generated a ${pw.length}-character password`);
+      }
+    } catch (e) {
+      onToast(`Generator failed: ${e.message || e}`);
     }
   }
 
@@ -81,7 +85,7 @@ export default function AccountFormScreen({ onDone, onToast }) {
         <TextInput style={styles.input} placeholder="Username / email" placeholderTextColor={t.muted} value={form.username}
           onChangeText={(v) => setForm({ ...form, username: v })} testID="f-user" />
         <View style={styles.pwRow}>
-          <TextInput style={[styles.input, { flex: 1, marginBottom: 0 }]} placeholder={editing ? "Leave blank to keep current password" : "Password"}
+          <TextInput style={[styles.input, { flex: 1, marginBottom: 0, textAlignVertical: "center" }]} placeholder={editing ? "Leave blank to keep current password" : "Password"}
             placeholderTextColor={t.muted} secureTextEntry={!show} value={form.password}
             onChangeText={(v) => setForm({ ...form, password: v })} testID="f-pass" />
           <TouchableOpacity onPress={() => setShow((s) => !s)} testID="f-eye" style={styles.miniBtn}>
@@ -138,11 +142,11 @@ function makeStyles(t, fs) {
     title: { color: t.text, fontWeight: "700", fontSize: fs },
     input: {
       backgroundColor: t.panel, color: t.text, borderRadius: 8, paddingHorizontal: 12,
-      height: fs * 1.9, borderWidth: 1, borderColor: t.border, marginBottom: 10, fontSize: fs * 0.72,
+      height: fs * 2.1, borderWidth: 1, borderColor: t.border, marginBottom: 10, fontSize: fs * 0.72,
     },
-    pwRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+    pwRow: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 10 },
     miniBtn: {
-      height: fs * 1.9, width: fs * 1.9, alignItems: "center", justifyContent: "center",
+      height: fs * 2.1, width: fs * 2.1, alignSelf: "center", alignItems: "center", justifyContent: "center",
       backgroundColor: t.panel, borderWidth: 1, borderColor: t.border, borderRadius: 8,
     },
     checkRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 6 },
