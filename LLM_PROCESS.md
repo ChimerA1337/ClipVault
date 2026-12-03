@@ -192,6 +192,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 26 — 2026-12-01 — branch becomes pure React app (desktop stays on main)
+
+- **Task given to the AI:** Remove all desktop artifacts from this branch (`src/`, `src-tauri/`, `packaging/` — keep them on the other branches), keep only the mobile app (moved into `src/`, icon into `assets/`), and rewrite SPEC.md for the React app while keeping the same architectural choices.
+- **What the AI produced:** Restructured `mobile/expo`: deleted desktop dirs, moved `mobile/*` to root + `src/App.js`, icon to `assets/icon.png`, fixed `index.js`/`app.json` paths; rewrote README.md (Expo architecture, Mint/Arch run steps, audit policy) and SPEC.md (fresh W-01…W-15 for the React app with the same choices: layered model/data/viewmodel/ui, always-encrypted vault, optional master password, auto-clearing clipboard, 70/20/10 tests, designed UI; meta-instructions kept; log row 1 records the pivot and that desktop SPEC history lives on `main`). LLM_PROCESS history kept intact.
+- **What I kept / changed:** Kept the full LLM_PROCESS history on this branch as evidence; desktop code untouched on `main`.
+- **Observations:** The branch now diverges from `main` by deletion — PR #2 will show the desktop files as removed *on this branch only*; merging it later is optional and would need a decision. Expo project now conventional layout (package.json/app.json at root, code in src/).
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>

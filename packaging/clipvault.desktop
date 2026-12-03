@@ -1,8 +1,0 @@
-[Desktop Entry]
-Name=ClipVault
-Comment=One-click copy of stored account passwords to the clipboard
-Exec=clipvault
-Icon=clipvault
-Type=Application
-Terminal=false
-Categories=Utility;Security;
