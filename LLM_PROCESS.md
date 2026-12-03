@@ -156,6 +156,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 22 — 2026-12-01 — mobile scaffold: npm install on user's PC, audit guidance
+
+- **Task given to the AI:** User ran `npm install` in `mobile/` on their Arch PC: 862 packages installed, deprecation warnings, 21 audit vulnerabilities (15 moderate / 5 high / 1 critical). Implicit ask: is this OK / what to do.
+- **What the AI produced:** Reassurance + guidance: warnings are normal for Expo SDK 52's tree; run `npm audit` / `npm audit --omit=dev` / `npm audit fix` (avoid `--force` unless reviewing major bumps); only app code ships in the phone bundle, dev-server deps don't. Verified `node_modules/` was already gitignored at repo root; added `.expo/` to `.gitignore`, added a "Dependencies & npm audit" section to `mobile/README.md`, SPEC log row 19. Pushed to `mobile/expo` (updates draft PR #2); `main` untouched.
+- **What I kept / changed:** No dependency bumps — left version policy to the user/Expo SDK patches, documented instead.
+- **Observations:** The 1 critical is almost certainly `@xmldom/xmldom@0.7.x` via a build-time tooling dep (its own deprecation warning says "critical issues") — not shipped to the device. Next step for the user: `npx expo start`, scan QR with Expo Go or press `w`.
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>

@@ -32,6 +32,24 @@ npx expo start
 Alternative scaffold instead of this folder:
 `npx create-expo-app@latest ClipVaultMobile` (then port the vault code in).
 
+## Dependencies & npm audit
+
+`npm install` prints deprecation warnings and an audit summary — that's normal
+for Expo's large tree. Check what's actually vulnerable:
+
+```bash
+npm audit              # full list
+npm audit --omit=dev   # production deps only (what can ship in the app bundle)
+npm audit fix          # apply non-breaking fixes
+```
+
+Avoid `npm audit fix --force` unless you're ready to review major bumps — it can
+pull in breaking changes. Note that only your app code is bundled into the phone
+app; dev-server/metro/babel deps never ship, so most reported issues are
+build-time only. If high/critical issues remain in production deps, pin or
+override the specific package (`npm pkg set overrides...`) or wait for an Expo
+SDK patch release.
+
 ## Structure
 
 - `app.json` — Expo config (name, icon, splash; reuses the desktop icon).
