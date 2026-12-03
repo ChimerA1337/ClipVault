@@ -5,7 +5,7 @@ import * as crypto from "./crypto";
 import { Vault } from "../model";
 
 const ENVELOPE_VERSION = 2;
-const KDF_LABEL = "pbkdf2-sha256-100k-aes256gcm";
+const KDF_LABEL = "pbkdf2-sha256-100k-aes256ctr-hmac";
 
 export function hasMaster() {
   const raw = loadEnvelope();
@@ -34,9 +34,9 @@ export async function openVault(master) {
   } else {
     if (!master) throw new Error("this vault requires a master password");
     dek = await crypto.unwrapWithMaster(master, env);
-    masterWrap = { salt: env.salt, nonce: env.wrapNonce, wrappedDek: env.wrapCt };
+    masterWrap = { salt: env.salt, iv: env.wrapIv, wrappedDek: env.wrapCt };
   }
-  const plain = crypto.decrypt(crypto.decodeB64(env.nonce), crypto.decodeB64(env.ciphertext), dek);
+  const plain = crypto.decrypt(crypto.decodeB64(env.iv), crypto.decodeB64(env.ciphertext), dek);
   const data = JSON.parse(plain);
   return new VaultHandle(dek, data, masterWrap);
 }
@@ -80,17 +80,17 @@ export class VaultHandle {
 
   async persist() {
     const plain = JSON.stringify(this.vault.entries);
-    const { nonce, ciphertext } = await crypto.encrypt(this.dek, plain);
+    const { iv, payload } = await crypto.encrypt(this.dek, plain);
     const env = {
       version: ENVELOPE_VERSION,
       kdf: KDF_LABEL,
       dekWrap: this.masterWrap ? "pbkdf2" : "plain",
       salt: this.masterWrap ? this.masterWrap.salt : undefined,
-      wrapNonce: this.masterWrap ? this.masterWrap.nonce : undefined,
+      wrapIv: this.masterWrap ? this.masterWrap.iv : undefined,
       wrapCt: this.masterWrap ? this.masterWrap.wrappedDek : undefined,
       plainDek: this.masterWrap ? undefined : crypto.encodeB64(this.dek),
-      nonce: crypto.encodeB64(nonce),
-      ciphertext: crypto.encodeB64(ciphertext),
+      iv: crypto.encodeB64(iv),
+      ciphertext: crypto.encodeB64(payload),
     };
     saveEnvelope(JSON.stringify(env));
   }

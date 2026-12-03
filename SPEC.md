@@ -17,7 +17,7 @@ same as the desktop version.
 | ID | Requirement | Status | Notes |
 |----|-------------|--------|-------|
 | W-01 | The app shall copy a stored account's password (or username/email) to the system clipboard with one tap, via `expo-clipboard`, with toast feedback. | In progress | Demo copy in `src/App.js`. |
-| W-02 | The vault shall always be encrypted at rest (AES-256-GCM under a random DEK, aes-js), stored in SQLite via expo-sqlite as one encrypted envelope row; KDF via PBKDF2-SHA256 (hash.js, Expo-Go-safe) with Argon2 as a dev-build upgrade. | In progress | `src/data/crypto.js`, `src/data/db.js`, `src/data/vault.js`. |
+| W-02 | The vault shall always be encrypted at rest (AES-256-CTR + HMAC-SHA256 (encrypt-then-MAC, aes-js 3.x) under a random DEK), stored in SQLite via expo-sqlite as one encrypted envelope row; KDF via PBKDF2-SHA256 (hash.js, Expo-Go-safe) with Argon2 as a dev-build upgrade. | In progress | `src/data/crypto.js`, `src/data/db.js`, `src/data/vault.js`. |
 | W-03 | A master password shall be optional: with one, the DEK is KDF-wrapped and the app starts locked; without one, the app opens directly (screen-peep protection only, documented). It can be set/changed/removed in Settings at any time. | Proposed | Same model as the desktop app. |
 | W-04 | The clipboard shall auto-clear after a configurable TTL (default 30 s), only if unchanged, and the user can disable auto-clear entirely. | Proposed | expo-clipboard + timer. |
 | W-05 | The code shall be organized in MVVM-style layers under `src/`: `model.js` (domain + rules), `data/` (SQLite + crypto + vault store), `ui` in `App.js`; components contain no business logic. | In progress | Layers implemented; viewmodel/ui split lands with screens. |
@@ -38,6 +38,7 @@ same as the desktop version.
 
 | # | Date | Change |
 |---|------|--------|
+| 4 | 2026-12-01 | `aes-js@^4.0.0` and `^4.5.0` don't exist on the registry (3.x latest, no GCM) — switched the mobile crypto to AES-256-CTR + HMAC-SHA256 encrypt-then-MAC (aes-js ^3.1.2 + hash.js), envelope fields renamed to iv/wrapIv/wrapCt. `crypto.js` rewritten accordingly. |
 | 3 | 2026-12-01 | Implemented SQLite storage (W-16): expo-sqlite `vault` table holds a single AES-256-GCM envelope row (no plaintext secrets); crypto via aes-js + PBKDF2-SHA256 (hash.js) + expo-crypto randomness; model rules ported to `src/model.js` with 9 jest tests (verified passing in-sandbox); App.js wired to the real vault store. Desktop stays on the envelope file (no reason against SQLite there either, but no benefit for a single-blob vault and it would need a migration). |
 | 2 | 2026-12-01 | Added W-16 after the user asked whether SQLite is unsafe for storing accounts/passwords: SQLite is safe inside the app sandbox; the risks are plaintext-at-rest, backups and key handling — hence encrypted-blob storage, secure-store DEK, backup exclusion. |
 | 1 | 2026-12-01 | SPEC rewritten for the React/Expo app on `mobile/expo`: desktop files (`src/`, `src-tauri/`, `packaging/`) removed from this branch (they remain on `main`); app code moved to `src/`, icon to `assets/`. Same architectural choices as the desktop version: layered model/data/viewmodel/ui, always-encrypted vault, optional master password, auto-clearing clipboard, 70/20/10 test split, designed UI. |

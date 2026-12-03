@@ -1,8 +1,10 @@
-// Crypto layer for React Native / Expo Go (no Node crypto available).
+// Crypto layer for React Native / Expo Go (no Node crypto, and aes-js 3.x has
+// no GCM) — so we use encrypt-then-MAC: AES-256-CTR (aes-js) + HMAC-SHA256
+// (hash.js), which is a sound AEAD construction when the tag is verified before
+// decrypting.
 // - randomness: expo-crypto
 // - KDF: PBKDF2-SHA256 (hash.js, 100k iterations) — swap for Argon2 in a dev
 //   build (react-native-argon2) for stronger memory hardness.
-// - AEAD: AES-256-GCM (aes-js, pure JS, works in Expo Go).
 import * as ExpoCrypto from "expo-crypto";
 import aesjs from "aes-js";
 import hash from "hash.js";
@@ -18,11 +20,30 @@ export function decodeB64(s) {
   return Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 }
 
-function concat(a, b) {
-  const out = new Uint8Array(a.length + b.length);
-  out.set(a, 0);
-  out.set(b, a.length);
+function concat(...parts) {
+  const total = parts.reduce((n, p) => n + p.length, 0);
+  const out = new Uint8Array(total);
+  let off = 0;
+  for (const p of parts) {
+    out.set(p, off);
+    off += p.length;
+  }
   return out;
+}
+
+function macKey(dek) {
+  return Uint8Array.from(hash.sha256.array(concat(dek, te.encode("mac"))));
+}
+
+function hmac(key, data) {
+  return Uint8Array.from(hash.hmac.sha256(key, data));
+}
+
+function timingSafeEqual(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
 }
 
 export async function randomBytes(n) {
@@ -37,34 +58,39 @@ export function deriveKey(master, saltBytes) {
   return Uint8Array.from(hash.pbkdf2.sha256(te.encode(master), saltBytes, 100000, 32));
 }
 
-// AES-256-GCM; returns nonce + (ciphertext||tag)
+// returns iv (16 bytes) + (ciphertext || tag(32))
 export async function encrypt(dek, plainText) {
-  const nonce = await randomBytes(12);
-  const gcm = new aesjs.ModeOfOperation.gcm(dek, nonce);
-  const ct = gcm.encrypt(te.encode(plainText));
-  return { nonce, ciphertext: concat(ct, gcm.getTag()) };
+  const iv = await randomBytes(16);
+  const ctr = new aesjs.ModeOfOperation.ctr(dek, new aesjs.Counter(iv));
+  const ct = ctr.encrypt(te.encode(plainText));
+  const tag = hmac(macKey(dek), concat(iv, ct));
+  return { iv, payload: concat(ct, tag) };
 }
 
-export function decrypt(nonce, ctWithTag, dek) {
-  const ct = ctWithTag.slice(0, -16);
-  const tag = ctWithTag.slice(-16);
-  const gcm = new aesjs.ModeOfOperation.gcm(dek, nonce, tag);
-  return td.decode(gcm.decrypt(ct));
+export function decrypt(iv, payload, dek) {
+  const ct = payload.slice(0, -32);
+  const tag = payload.slice(-32);
+  const expected = hmac(macKey(dek), concat(iv, ct));
+  if (!timingSafeEqual(tag, expected)) {
+    throw new Error("decryption failed: wrong key or corrupted data");
+  }
+  const ctr = new aesjs.ModeOfOperation.ctr(dek, new aesjs.Counter(iv));
+  return td.decode(ctr.decrypt(ct));
 }
 
 export async function wrapWithMaster(master, dek) {
   const salt = await randomBytes(16);
   const kek = deriveKey(master, salt);
-  const { nonce, ciphertext } = await encrypt(kek, encodeB64(dek));
+  const { iv, payload } = await encrypt(kek, encodeB64(dek));
   return {
     salt: encodeB64(salt),
-    nonce: encodeB64(nonce),
-    wrappedDek: encodeB64(ciphertext),
+    iv: encodeB64(iv),
+    wrappedDek: encodeB64(payload),
   };
 }
 
 export async function unwrapWithMaster(master, env) {
   const kek = deriveKey(master, decodeB64(env.salt));
-  const pt = decrypt(decodeB64(env.wrapNonce), decodeB64(env.wrapCt), kek);
+  const pt = decrypt(decodeB64(env.wrapIv), decodeB64(env.wrapCt), kek);
   return decodeB64(pt); // the DEK
 }

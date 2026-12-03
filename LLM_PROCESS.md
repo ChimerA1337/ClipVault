@@ -219,6 +219,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 29 — 2026-12-01 — aes-js version reality: GCM unavailable, switched to CTR+HMAC
+
+- **Task given to the AI:** User's `npm install` failed with ETARGET: `aes-js@^4.0.0` (and earlier ^4.5.0) doesn't exist — registry's aes-js is 3.x, which has no GCM mode.
+- **What the AI produced:** Rewrote `src/data/crypto.js` to encrypt-then-MAC: AES-256-CTR (aes-js ^3.1.2) + HMAC-SHA256 (hash.js) with constant-time tag compare and verify-before-decrypt; PBKDF2-SHA256 KDF unchanged; randomness via expo-crypto. Updated `vault.js` envelope fields (iv/wrapIv/wrapCt, kdf label `...-aes256ctr-hmac`), pinned `aes-js ^3.1.2` in package.json, updated README/SPEC wording, SPEC log row 4. Pushed to `mobile/expo`.
+- **What I kept / changed:** GCM → CTR+HMAC (sound AEAD construction, and the only pure-JS option in Expo Go). AES-256-GCM via a native lib remains the dev-build upgrade path, noted in README.
+- **Observations:** Lesson: never guess package versions — the sandbox registry is blocked, so the user's ETARGET was the ground truth. Also noted their clone has a stale empty `mobile/` dir (leftover from the old layout) — `rmdir mobile`.
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>
