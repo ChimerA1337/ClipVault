@@ -192,6 +192,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 19 — 2026-12-01 — merged to main
+
+- **Task given to the AI:** Push the work to `main`.
+- **What the AI produced:** `gh pr merge` was blocked by the sandbox proxy, so it did a local `git merge --no-ff` of `vibe/clipvault-scaffold-2461e3` into `main` and pushed; PR #1 is now merged (commit `e57b5a2`).
+- **What I kept / changed:** Branch kept (not deleted); PR #1 remains as the review record.
+- **Observations:** Direct push to `main` worked — the repo has no branch protection. Final state: 37 Rust + 15 JS tests, SPEC with W-01…W-47, README architecture, this log.
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>
