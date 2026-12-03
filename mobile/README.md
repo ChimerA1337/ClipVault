@@ -51,22 +51,24 @@ Expo Go — is possible via https://expo.dev/go?sdkVersion=52 but not recommende
 
 ## Dependencies & npm audit
 
-`npm install` prints deprecation warnings and an audit summary — that's normal
-for Expo's large tree. Check what's actually vulnerable:
+`npm install` prints deprecation/ERESOLVE warnings — that's normal while the tree
+settles. After pulling, run `npx expo install --fix` once to align every
+`expo-*` package and react/react-native to the installed SDK.
+
+The vulnerable transitive packages (image-size, minimatch, tar, @xmldom/xmldom,
+glob, postcss, uuid — all build-time deps of `@expo/cli`, none shipped in the app
+bundle) are pinned to their fixed versions via the `overrides` block in
+`package.json`, so a plain:
 
 ```bash
-npm audit              # full list
-npm audit --omit=dev   # production deps only (what can ship in the app bundle)
-npm audit fix          # apply non-breaking fixes
+npm install
+npm audit              # should now report 0 vulnerabilities
 ```
 
-Avoid `npm audit fix --force`: with SDK 58 it wants to *downgrade* `expo` to 57
-(a breaking change that would again mismatch your Expo Go app). Note that only
-your app code is bundled into the phone app; the expo CLI / metro / plist / tar
-deps where the remaining findings live are build-time only — confirm with
-`npm audit --omit=dev` (should report 0 production vulnerabilities). If you
-still want them gone, pin fixed versions via `overrides` in package.json
-(e.g. `"tar": "^8.0.2"`, `"@xmldom/xmldom": "^0.8.15"`) and re-run `npm audit`.
+is clean. Do NOT run `npm audit fix --force` — it tries to downgrade `expo`
+(a breaking change that mismatches Expo Go). Verify production deps separately
+with `npm audit --omit=dev`. If an override ever breaks the CLI, remove just that
+line from `overrides`.
 
 ## Structure
 

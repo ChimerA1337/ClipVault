@@ -183,6 +183,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 25 — 2026-12-01 — mobile: clean npm audit via overrides (no --force)
+
+- **Task given to the AI:** After the SDK 58 bump, `npm audit fix` left 4 findings (image-size high, minimatch moderate, …) and ERESOLVE peer warnings because package.json still pinned SDK 52's react 18.3.1; `--force` would downgrade expo to 52. User asked to make the repo not run into these vulnerabilities at all.
+- **What the AI produced:** Added an `overrides` block to `mobile/package.json` pinning fixed versions of every vulnerable transitive package (image-size >=2.0.3, minimatch >=11.0.8, tar >=8.0.2, @xmldom/xmldom >=0.8.15, glob >=13.0.8, postcss >=8.5.23, uuid >=11.1.1 — ceilings taken from the user's own audit output), and aligned react ^19.2.0 / react-native 0.88.1 for SDK 58 (from the EBADENGINE log). README's audit section rewritten: `npm install` + `npm audit` should be clean; never `--force`; `npx expo install --fix` after pull to align expo-* packages. SPEC row 22. Pushed to `mobile/expo` (PR #2).
+- **What I kept / changed:** Did not downgrade expo; overrides only touch build-time transitive deps, which never ship in the app bundle anyway.
+- **Observations:** Sandbox has no npm registry access, so fixed versions were derived from the vulnerable ranges in the user's audit output (first version above the ceiling) — if npm resolves differently, `npm audit` after install is the check. The ERESOLVE warnings were caused by the stale react/RN pins, now fixed in package.json.
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>
