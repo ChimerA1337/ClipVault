@@ -1,153 +1,134 @@
-# ClipVault
+# ClipVault Mobile
 
-A lightweight desktop application that copies a stored account's password to the
-system clipboard with **one click**. Built with **Tauri v2**: a Rust backend
-running inside a native webview, and a dependency-free vanilla HTML/CSS/JS
-frontend (no npm build step). Secrets live in an encrypted vault file on disk —
-never in plaintext.
+A cross-platform (Android / iOS / web) password-clipboard app built with
+**React Native + Expo (SDK 58)**. Store account logins in an encrypted local
+**SQLite** database and copy a password to the clipboard with **one tap**. The
+clipboard auto-clears after a configurable TTL. A master password is optional.
 
-## Architecture: MVVM
+> The original desktop (Tauri/Rust) version lives on `main`; this branch
+> (`mobile/expo`) is the React rewrite.
+
+## Architecture (MVVM, all under `src/`)
 
 ```
-┌──────────────────────────────────────────────────┐
-│  View — src/ (renders inside the webview)        │
-│  index.html · styles.css · main.js               │
-│  Renders state, calls the backend only via       │
-│  invoke(); contains no business logic.           │
-│  main.test.mjs — UI/ViewModel tests (node --test)│
-└───────────────────────┬──────────────────────────┘
-                        │  Tauri IPC (invoke, JSON args)
-┌───────────────────────▼──────────────────────────┐
-│  ViewModel — src-tauri/src/view_model.rs         │
-│  AppState + #[tauri::command] handlers: the ONLY │
-│  bridge between View and secrets; thin wrappers  │
-│  over Session.                                   │
-│  session.rs — Session: unlock/lock lifecycle,    │
-│  CRUD orchestration, in-memory key handling      │
-├──────────────────────────────────────────────────┤
-│  Model — src-tauri/src/model.rs                  │
-│  Entry / AccountInfo / DomainError, Vault (pure  │
-│  domain CRUD + rules: duplicate names, blank-    │
-│  password-on-edit keeps old, TTL clamping)       │
-│  Data — src-tauri/src/data.rs                    │
-│  Argon2id key derivation, AES-256-GCM encrypt/   │
-│  decrypt, base64 envelope, VaultStore with       │
-│  atomic write-then-rename persistence            │
-│  Service — src-tauri/src/clipboard.rs            │
-│  Clipboard write + timed auto-clear (clears only │
-│  if content unchanged; TTL=0 disables)           │
-├──────────────────────────────────────────────────┤
-│  main.rs — wiring only: builds AppState,         │
-│  registers commands, window lives in             │
-│  tauri.conf.json (+ capabilities/, icons/)       │
-└───────────────────────┬──────────────────────────┘
-                        ▼
-        OS layer: app-data dir (vault.enc), system clipboard
+┌──────────────────────────────┐
+│  UI — src/ui/                │  LockScreen, HomeScreen, AccountRow,
+│  + src/App.js                │  AccountFormScreen, SettingsScreen, Toast
+└───────────────┬──────────────┘
+                │  useVault() context
+┌───────────────▼──────────────┐
+│  ViewModel — src/viewmodel/  │  VaultContext: unlocked/busy/accounts/
+│                              │  settings state, actions, auto-lock timer
+├──────────────────────────────┤
+│  Model — src/model/          │  rules & calculations: validation,
+│                              │  duplicate/blank-password rules, TTL and
+│                              │  auto-lock clamping, copyLabelFor,
+│                              │  generatePassword (pure, unit-tested)
+│  Data — src/data/            │  db.js (expo-sqlite schema + queries),
+│                              │  crypto.js (SHA-256 verifier + AES-256-CTR/
+│                              │  HMAC-SHA256 encrypt-then-MAC), vault.js
+│                              │  (VaultStore: DEK, master-password wrap, CRUD)
+│  Service — src/service/      │  clipboard.js: copy + timed auto-clear
+└──────────────────────────────┘
 ```
 
-Networking is intentionally absent: the app is local-only by design, so the
-assignment's "networking" concern maps to the data layer (persistence + crypto).
-
-## File map — what each file is responsible for
-
-| File | Responsibility |
-|---|---|
-| `src/index.html` | DOM skeleton: lock screen, account list, settings screen, add/edit modal (password field with eye toggle), toast. |
-| `src/main.js` | View logic as an ES module. Pure, exported helpers (`filterAccounts`, `screenFor`, `parseTtl`, `copyToastMessage`, `buildEntry`) are unit-tested; DOM wiring lives in `init()`, which only runs inside the Tauri webview. |
-| `src/main.test.mjs` | UI/ViewModel tests (`node --test`): state→screen mapping, search filtering, TTL parsing, toast text, form→entry mapping. |
-| `src/styles.css` | Themes (dark default, light, system via `prefers-color-scheme`), em-based scaling driven by the `--fs` font-size setting, spacing scale, busy/empty/error states, toast, responsive wrapping layout. |
-| `src/package.json` | Marks `src/` as ES modules so Node can run the tests; no dependencies. |
-| `src-tauri/Cargo.toml` | Rust dependencies; release profile tuned for a small binary (`opt-level = "z"`, LTO, strip). |
-| `src-tauri/build.rs` | Runs `tauri-build`. |
-| `src-tauri/tauri.conf.json` | App metadata, window size (resizable, min 280×360 so it can be a small detached panel), `frontendDist: ../src`, `app.withGlobalTauri: true` (exposes `window.__TAURI__`). |
-| `src-tauri/capabilities/default.json` | Tauri v2 capability granting the main window `core:default`. |
-| `src-tauri/icons/icon.png` | Default icon — required by `tauri::generate_context!()`. |
-| `src-tauri/src/main.rs` | Entry point; wires the layers (creates `VaultStore` path, `AppState`, registers commands). |
-| `src-tauri/src/view_model.rs` | Tauri command handlers — thin wrappers over `Session`/`clipboard`. |
-| `src-tauri/src/session.rs` | `Session`: unlock/lock, key + salt + decrypted vault in memory (zeroized on lock), CRUD orchestration with persistence after each mutation. |
-| `src-tauri/src/model.rs` | Domain model: `Entry`, `AccountInfo`, `DomainError`, `Vault` with all business rules. |
-| `src-tauri/src/data.rs` | Data layer: Argon2id KDF, AES-256-GCM, base64 envelope parsing/mapping, `VaultStore` (load/create/save, atomic writes). |
-| `src-tauri/src/clipboard.rs` | Clipboard service: on Linux tries `wl-copy`/`xclip`/`xsel` before arboard (Wayland-safe), plus pure helpers (`clear_delay`, `should_clear`) covered by tests. |
-| `README.md` | This file. |
-| `SPEC.md` | Living requirements (W-01…W-25) with AI meta-instructions and a session update log. |
-| `LLM_PROCESS.md` | Running log of AI/LLM working sessions. |
-
-## How the layers connect
-
-**One-click copy (W-01):** View click → `invoke("copy_password", { name })` — only
-the account *name* crosses the bridge → ViewModel locks the session → `Session`
-reads the decrypted entry → `clipboard::copy_with_ttl` writes the OS clipboard
-and starts the auto-clear timer → View shows a toast with the TTL.
-
-**Unlock (W-03/W-04):** View → `invoke("unlock", { master })` → `Session::unlock`
-→ `VaultStore::load` (Argon2id from the stored salt, AES-256-GCM decrypt) or
-`create` on first run → key/vault kept in memory only. The View shows a busy
-state while the KDF runs, so the UI never freezes (W-24).
-
-**Every mutation** (add/update/delete) re-encrypts with a fresh nonce and writes
-atomically (temp file + rename). **Lock** drops and zeroizes the key and plaintext.
-
-## Security model
-
-- At rest: `vault.enc` is a JSON envelope `{version, kdf, salt, nonce, ciphertext}`, all base64 — never plaintext.
-- In memory: key wrapped in `Zeroizing<[u8; 32]>`; `Vault` deliberately has no `Debug` impl so secrets can't leak into logs via `{:?}`.
-- Clipboard: the copy path is executed by the Rust backend (the password never enters the webview JS), and the clipboard auto-clears after a configurable TTL (default 30 s), only if unchanged. On Linux the write/read goes through `wl-copy`/`xclip`/`xsel` when available, falling back to arboard.
-- No secrets in git/logs/docs; `*.enc` is gitignored.
-- **Optional master password (W-41)**: the vault payload is *always* AES-256-GCM-encrypted with a random data-encryption key (DEK). If you set a master password, the DEK is wrapped with an Argon2id-derived key inside `vault.enc` and the app starts locked; if you don't, the DEK is stored base64 in the file — that still encrypts the file at rest, but only protects against someone *reading the file*, not against someone opening the app (the threat model here is shoulder-surfing, not disk theft). You can set, change, or remove the master password at any time in Settings → Master password; old vaults keep working.
-
-## Running and building
-
-Prerequisites: Rust stable (rustup), plus Tauri v2 OS deps and **a clipboard
-tool** (`xclip` on X11 / `wl-clipboard` on Wayland — the app uses these to own the
-clipboard; without them it falls back to arboard, which is unreliable on Wayland).
-
-- **Arch**: `sudo pacman -S --needed webkit2gtk-4.1 base-devel curl wget file
-  openssl appmenu-gtk-module libappindicator-gtk3 librsvg xdotool xclip`
-  (`webkit2gtk-4.1` provides the `javascriptcoregtk-4.1.pc` pkg-config file the
-  build requires — if you get "Package javascriptcoregtk-4.1 was not found",
-  that package is what's missing; verify with
-  `pkg-config --modversion javascriptcoregtk-4.1`.)
-- **Debian / Ubuntu / Linux Mint**: `sudo apt install -y build-essential curl
-  wget file libssl-dev libwebkit2gtk-4.1-dev libgtk-3-dev
-  libayatana-appindicator3-dev librsvg2-dev xclip`
-  (`libwebkit2gtk-4.1-dev` provides `javascriptcoregtk-4.1.pc` there.)
-
-Then:
-
-```bash
-cd src-tauri
-cargo tauri dev     # dev run
-cargo tauri build   # release binary in target/release (enable bundle.icons for installers)
-```
-
-## Tests
-
-```bash
-cd src-tauri && cargo test   # model (16) + data (9) + session (6) + clipboard (3) = 34 tests
-cd src && node --test        # 8 UI/ViewModel tests
-```
-
-Split per W-20: ≈70% model+session logic, ≈20% data layer, ≈10% UI (JS).
+The one-click copy path reads the password inside `VaultStore.readSecret` and
+hands it straight to `expo-clipboard` — it never enters React state. On lock,
+the in-memory DEK is zeroized.
 
 ## Project layout
 
 ```
-ClipVault/
-├── README.md · SPEC.md · LLM_PROCESS.md · .gitignore
+├── app.json · index.js · package.json   (Expo config; engines node>=22.13; overrides)
+├── assets/icon.png
 ├── src/
-│   ├── index.html · main.js · main.test.mjs · styles.css · package.json
-└── src-tauri/
-    ├── Cargo.toml · Cargo.lock · build.rs · tauri.conf.json
-    ├── capabilities/default.json
-    ├── icons/icon.png
-    └── src/
-        ├── main.rs          (wiring)
-        ├── view_model.rs    (commands — Tauri glue)
-        ├── session.rs       (ViewModel state machine)
-        ├── model.rs         (domain + rules + tests)
-        ├── data.rs          (crypto + persistence + tests)
-        └── clipboard.rs     (clipboard service + tests)
+│   ├── App.js                 screen switch + theme wrapper
+│   ├── model/index.js + model.test.js
+│   ├── data/{db,crypto,vault}.js + vault.test.js
+│   ├── service/clipboard.js + clipboard.test.js
+│   ├── viewmodel/VaultContext.js
+│   └── ui/{LockScreen,HomeScreen,AccountRow,AccountFormScreen,SettingsScreen,Toast}.js + ui.test.js
+├── README.md · SPEC.md · LLM_PROCESS.md
+└── .gitignore                 node_modules/, .expo/, *.db, *.enc, …
 ```
 
-Vault data lives outside the repo at the OS app-data dir
-(e.g. `~/.local/share/com.clipvault.app/clipvault/vault.enc` on Linux).
+## Run (Linux Mint / Ubuntu / Arch)
+
+Expo SDK 58 needs **Node ≥ 22.13**:
+
+- Mint/Ubuntu: `curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - && sudo apt install -y nodejs`
+- Arch: `sudo pacman -S nodejs-lts-jod`
+
+```bash
+git clone https://github.com/ChimerA1337/ClipVault.git ~/ClipVault
+cd ~/ClipVault && git checkout mobile/expo
+npm install
+npx expo install --fix     # align expo-* packages to the SDK
+# if versions ever skew again, re-sync the renderer to react exactly:
+# npm i -D react-test-renderer@"$(node -p "require('react/package.json').version")"
+npm test                   # jest-expo: model + data + clipboard + UI tests
+npx expo start --clear     # scan QR with Expo Go (SDK 58), or press w/a
+```
+
+## Resetting the vault data
+
+`npx expo start --clear` only clears the Metro bundler cache — it does NOT
+delete app data. To start over with an empty vault:
+
+- Expo Go on Android: `adb shell pm clear host.exp.exponent`
+  (or phone Settings → Apps → Expo Go → Storage → Clear data), or uninstall Expo Go.
+- Or delete just the DB: the file is `clipvault.db` in the app sandbox.
+
+## Installing on your phone permanently (standalone APK)
+
+Expo Go is only a viewer — to get ClipVault as a real installed app, build a
+standalone APK with EAS Build (free expo.dev account, no Android SDK needed on
+the PC):
+
+```bash
+cd ~/Desktop/expo/ClipVault        # on the mobile/expo branch
+npm install -g eas-cli             # or prefix every command with npx
+npx eas-cli login                  # create/login at expo.dev (free)
+npx eas-cli build --platform android --profile preview
+# wait ~5-15 min, then open the printed URL / scan the QR ON YOUR PHONE,
+# download the .apk, allow "install from unknown sources" for your browser,
+# and install. The app then lives in your app drawer permanently.
+```
+
+`eas.json` is committed: `preview` builds a directly installable APK,
+`production` builds an app-bundle (AAB) for the Play Store (`app-bundle`, not `aab` — EAS rejects the latter). Every code change needs a new
+build to reach the installed app (for day-to-day development keep using Expo Go
+as before).
+
+Alternative without the cloud: a local build needs the Android SDK + JDK 17
+(`sudo apt install openjdk-17-jdk`, Android Studio or `sdkmanager`), then
+`ANDROID_HOME=... npx expo prebuild && npx expo run:android` with the phone
+plugged in via USB (USB debugging on). The `/android` and `/ios` folders from
+`prebuild` are gitignored.
+
+## Security model
+
+- SQLite file lives in the app sandbox; **password columns are always encrypted**
+  (AES-256-CTR + HMAC-SHA256 under a random DEK) — never plaintext.
+- With a master password, the DEK is wrapped under a key derived from the
+  master password with a single SHA-256(salt + master) — a fast verifier, so
+  unlocking is effectively instant (one hash + one AES decrypt) — stored in the
+  `meta` table, and the app starts locked. Vaults created by older versions
+  with PBKDF2 iterations remain readable (per-envelope `iter` field) and are
+  transparently re-wrapped at the fast verifier on the next successful unlock.
+  Tradeoff: the fast verifier resists shoulder-surfing, not offline brute-force
+  of a stolen DB file (that needs Argon2 — see below).
+- Without a master password the DEK is stored in `meta` (device-local; protects
+  the file at rest on this device, not against someone opening the app).
+- `allowBackup: false` in `app.json`, so the Android backup system excludes the
+  DB; no secrets in logs, git, or docs (`*.db` gitignored).
+- RN has no Node crypto: `expo-crypto` (randomness), `hash.js` (SHA-256/HMAC),
+  `aes-js@3.x` (AES-CTR). Argon2 (stronger master-password KDF) / AES-GCM via a
+  native module is the dev-build upgrade path (`npx expo prebuild` +
+  `npx expo run:android`).
+
+## Dependencies & audit
+
+`package.json` carries an `overrides` block pinning fixed versions of vulnerable
+transitive build-time deps, so `npm install && npm audit` is clean. Never
+`npm audit fix --force` (it downgrades expo and breaks the SDK match).

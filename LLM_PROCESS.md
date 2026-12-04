@@ -147,6 +147,195 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 21 — 2026-12-01 — mobile (Expo/React) version: branch strategy + Mint setup
+
+- **Task given to the AI:** Should the React cross-platform mobile version live in another branch of the same repo or a new repo? Also: how to install Expo on Linux Mint and start an app.
+- **What the AI produced:** Recommendation: same repo, branch `mobile/expo` (keeps SPEC/history together, `main` stays the desktop app; a new repo only if it becomes an independent product). Created the branch with a minimal Expo scaffold (`mobile/package.json` SDK 52, `app.json`, `index.js`, demo `App.js` with search + copy via `expo-clipboard`, `mobile/README.md` with NodeSource Node 20 + `npx expo start` + Expo Go/emulator instructions and a porting roadmap incl. the RN crypto decision). SPEC gained W-48; branch pushed with a draft PR, `main` untouched.
+- **What I kept / changed:** Desktop code untouched; mobile code isolated in `mobile/`.
+- **Observations:** Sandbox can't run npm/npx (network-restricted), so the scaffold is hand-written and JSON-validated only — `npm install` + `npx expo start` must run on the Mint PC. Flagged the one real architecture decision: RN has no Node crypto, so Argon2/AES need `expo-crypto` / `react-native-argon2` / `react-native-aes-crypto`, and on-disk vault compatibility with the desktop app is optional.
+
+---
+
+## Session 22 — 2026-12-01 — mobile scaffold: npm install on user's PC, audit guidance
+
+- **Task given to the AI:** User ran `npm install` in `mobile/` on their Arch PC: 862 packages installed, deprecation warnings, 21 audit vulnerabilities (15 moderate / 5 high / 1 critical). Implicit ask: is this OK / what to do.
+- **What the AI produced:** Reassurance + guidance: warnings are normal for Expo SDK 52's tree; run `npm audit` / `npm audit --omit=dev` / `npm audit fix` (avoid `--force` unless reviewing major bumps); only app code ships in the phone bundle, dev-server deps don't. Verified `node_modules/` was already gitignored at repo root; added `.expo/` to `.gitignore`, added a "Dependencies & npm audit" section to `mobile/README.md`, SPEC log row 19. Pushed to `mobile/expo` (updates draft PR #2); `main` untouched.
+- **What I kept / changed:** No dependency bumps — left version policy to the user/Expo SDK patches, documented instead.
+- **Observations:** The 1 critical is almost certainly `@xmldom/xmldom@0.7.x` via a build-time tooling dep (its own deprecation warning says "critical issues") — not shipped to the device. Next step for the user: `npx expo start`, scan QR with Expo Go or press `w`.
+
+---
+
+## Session 23 — 2026-12-01 — Expo SDK 52 → 58 upgrade
+
+- **Task given to the AI:** User's `npx expo start` works but Expo Go says "Project is incompatible — Expo Go is SDK 58, project is SDK 52". Asked to update the app to SDK 58.
+- **What the AI produced:** Bumped `expo` to `^58.0.0` in `mobile/package.json` and documented the canonical upgrade flow in `mobile/README.md`: `npx expo install expo@^58` → `npx expo install --fix` (aligns react/react-native/expo-* to SDK 58's expected versions, which also fixes the `@expo/vector-icons` version warning) → `npm install` → `npx expo start --clear`. SPEC log row 20. Pushed to `mobile/expo` (PR #2); `main` untouched.
+- **What I kept / changed:** Did not hand-pin react/react-native versions for SDK 58 — `npx expo install --fix` resolves the exact expected versions, which is safer than guessing.
+- **Observations:** Metro started fine and only warned about @expo/vector-icons version — the scaffold itself is healthy; the SDK mismatch was the only blocker. Alternative (downgrade Expo Go via expo.dev/go?sdkVersion=52) documented but not recommended.
+
+---
+
+## Session 24 — 2026-12-01 — mobile: Node engine mismatch + audit triage after SDK 58 bump
+
+- **Task given to the AI:** User ran `npm audit fix` after the SDK 58 upgrade and saw EBADENGINE warnings (react-native 0.88 / metro 0.87 require Node ^22.13+, user has v20.20.2) plus 21 remaining audit findings; asked "something isn't ideal here".
+- **What the AI produced:** Explained both: (1) SDK 58 needs Node ≥ 22.13 — documented Node 22 install for Arch (`nodejs-lts-jod`) and Mint (NodeSource setup_22.x) and added `"engines": {"node": ">=22.13.0"}` to mobile/package.json; (2) the 21 findings are all in build-time-only deps of @expo/cli (@xmldom/xmldom via @expo/plist, tar, glob, minimatch, postcss, uuid) — none are bundled into the phone app; `npm audit fix --force` would downgrade expo to 57 and re-break Expo Go SDK 58 compatibility, so the README now says: don't --force, verify with `npm audit --omit=dev`, optionally use `overrides` for fixed versions. SPEC row 21. Pushed to `mobile/expo` (PR #2).
+- **What I kept / changed:** Kept SDK 58; no dependency downgrades.
+- **Observations:** EBADENGINE is a warning, not an error — Metro can still run on Node 20, but SDK 58 officially requires 22.13+, so upgrading Node is the correct fix, not ignoring it. The tar "critical" is in npm-install-time tooling on the dev machine, not in the shipped app.
+
+---
+
+## Session 25 — 2026-12-01 — mobile: clean npm audit via overrides (no --force)
+
+- **Task given to the AI:** After the SDK 58 bump, `npm audit fix` left 4 findings (image-size high, minimatch moderate, …) and ERESOLVE peer warnings because package.json still pinned SDK 52's react 18.3.1; `--force` would downgrade expo to 52. User asked to make the repo not run into these vulnerabilities at all.
+- **What the AI produced:** Added an `overrides` block to `mobile/package.json` pinning fixed versions of every vulnerable transitive package (image-size >=2.0.3, minimatch >=11.0.8, tar >=8.0.2, @xmldom/xmldom >=0.8.15, glob >=13.0.8, postcss >=8.5.23, uuid >=11.1.1 — ceilings taken from the user's own audit output), and aligned react ^19.2.0 / react-native 0.88.1 for SDK 58 (from the EBADENGINE log). README's audit section rewritten: `npm install` + `npm audit` should be clean; never `--force`; `npx expo install --fix` after pull to align expo-* packages. SPEC row 22. Pushed to `mobile/expo` (PR #2).
+- **What I kept / changed:** Did not downgrade expo; overrides only touch build-time transitive deps, which never ship in the app bundle anyway.
+- **Observations:** Sandbox has no npm registry access, so fixed versions were derived from the vulnerable ranges in the user's audit output (first version above the ceiling) — if npm resolves differently, `npm audit` after install is the check. The ERESOLVE warnings were caused by the stale react/RN pins, now fixed in package.json.
+
+---
+
+## Session 26 — 2026-12-01 — branch becomes pure React app (desktop stays on main)
+
+- **Task given to the AI:** Remove all desktop artifacts from this branch (`src/`, `src-tauri/`, `packaging/` — keep them on the other branches), keep only the mobile app (moved into `src/`, icon into `assets/`), and rewrite SPEC.md for the React app while keeping the same architectural choices.
+- **What the AI produced:** Restructured `mobile/expo`: deleted desktop dirs, moved `mobile/*` to root + `src/App.js`, icon to `assets/icon.png`, fixed `index.js`/`app.json` paths; rewrote README.md (Expo architecture, Mint/Arch run steps, audit policy) and SPEC.md (fresh W-01…W-15 for the React app with the same choices: layered model/data/viewmodel/ui, always-encrypted vault, optional master password, auto-clearing clipboard, 70/20/10 tests, designed UI; meta-instructions kept; log row 1 records the pivot and that desktop SPEC history lives on `main`). LLM_PROCESS history kept intact.
+- **What I kept / changed:** Kept the full LLM_PROCESS history on this branch as evidence; desktop code untouched on `main`.
+- **Observations:** The branch now diverges from `main` by deletion — PR #2 will show the desktop files as removed *on this branch only*; merging it later is optional and would need a decision. Expo project now conventional layout (package.json/app.json at root, code in src/).
+
+---
+
+## Session 27 — 2026-12-01 — "is SQLite unsafe for passwords?" (storage design decision)
+
+- **Task given to the AI:** Conceptual question: is SQLite unsafe for storing accounts and their passwords in the RN app?
+- **What the AI produced:** Answer: SQLite is a safe storage engine inside the app sandbox (OS blocks other apps); the real risks are plaintext at rest (root/jailbreak/forensics), Android auto-backup leaking app data to Drive, iOS backups, and key handling. Recommendation recorded as SPEC W-16: expo-sqlite for structure, but secrets only as an AES-256-GCM encrypted blob (or per-field encrypted), DEK in expo-secure-store (Keychain/Keystore) or wrapped by the optional master password; `allowBackup=false`/backup rules on Android, data-protection class on iOS; SQLCipher only in a dev build since Expo Go lacks it. Pushed to `mobile/expo`.
+- **What I kept / changed:** Kept the desktop app's envelope model (single encrypted blob) as the default — simplest and portable; SQLCipher noted as an option if queryable encrypted columns are ever needed.
+- **Observations:** Helped by separating "engine safe" from "data safe": the DB file location is already protected by the OS; what needs design is encryption + backups + keys.
+
+---
+
+## Session 28 — 2026-12-01 — SQLite storage implemented on mobile (W-16/W-02)
+
+- **Task given to the AI:** Is there a reason NOT to use SQLite on mobile or desktop? If not, implement it.
+- **What the AI produced:** Answer: no reason against SQLite on either — on mobile the app sandbox already protects the DB file, and on desktop SQLite is fine too, but for a single-blob vault the existing encrypted envelope file is equivalent with zero extra native deps, so desktop stays as-is (SQLCipher would need a migration; offered on request). Implemented on `mobile/expo`: `src/data/db.js` (expo-sqlite, one `vault` table holding only the encrypted envelope row), `src/data/crypto.js` (expo-crypto randomness, PBKDF2-SHA256 via hash.js, AES-256-GCM via aes-js — all Expo-Go-compatible), `src/data/vault.js` (open/create/persist, optional master-password wrap), `src/model.js` ported from the Rust domain rules + `src/model.test.js` (9 jest tests, all verified passing in-sandbox via a node shim), `App.js` wired to the real vault (add/delete/copy with auto-clear timer). package.json gained expo-sqlite/aes-js/hash.js/jest-expo + test script. SPEC W-02/W-05/W-06/W-16 → In progress + log row 3; README storage section updated.
+- **What I kept / changed:** Envelope format mirrors the desktop v2 (dekWrap plain|pbkdf2), so a future shared vault format stays possible.
+- **Observations:** The model tests caught one real bug (string-vs-function message lookup in domainError) — fixed and re-verified. Sandbox can't run jest/expo, so data-layer (SQLite/crypto) code is unverified here; `npm test` + Expo Go on the Mint PC are the real checks. Desktop deliberately unchanged.
+
+---
+
+## Session 29 — 2026-12-01 — aes-js version reality: GCM unavailable, switched to CTR+HMAC
+
+- **Task given to the AI:** User's `npm install` failed with ETARGET: `aes-js@^4.0.0` (and earlier ^4.5.0) doesn't exist — registry's aes-js is 3.x, which has no GCM mode.
+- **What the AI produced:** Rewrote `src/data/crypto.js` to encrypt-then-MAC: AES-256-CTR (aes-js ^3.1.2) + HMAC-SHA256 (hash.js) with constant-time tag compare and verify-before-decrypt; PBKDF2-SHA256 KDF unchanged; randomness via expo-crypto. Updated `vault.js` envelope fields (iv/wrapIv/wrapCt, kdf label `...-aes256ctr-hmac`), pinned `aes-js ^3.1.2` in package.json, updated README/SPEC wording, SPEC log row 4. Pushed to `mobile/expo`.
+- **What I kept / changed:** GCM → CTR+HMAC (sound AEAD construction, and the only pure-JS option in Expo Go). AES-256-GCM via a native lib remains the dev-build upgrade path, noted in README.
+- **Observations:** Lesson: never guess package versions — the sandbox registry is blocked, so the user's ETARGET was the ground truth. Also noted their clone has a stale empty `mobile/` dir (leftover from the old layout) — `rmdir mobile`.
+
+---
+
+## Session 30 — 2026-12-01 — full rebuild of the mobile app per the final assignment text
+
+- **Task given to the AI:** "Redo the entire project" with the pasted assignment: README/SPEC/LLM_PROCESS at root, MVVM, 70/20/10 tests, SQLite DB with encrypted passwords, optional master password, settings (theme/font/button size/master password/auto-lock), clipboard TTL + disable, copy never sends password to frontend, zeroize on lock, Log out, auto-lock, search, first-run, copy username, friendly errors, no secrets in docs, all the UI requirements (row labels, edit dropdown, generator, SVG-style icons, left-aligned checkboxes, hidden logout, adaptive popups, minimal scrolling/pages).
+- **What the AI produced:** Clean rebuild on `mobile/expo`: `src/model` (rules/calculations/generator, pure), `src/data` (db.js expo-sqlite schema with per-row encrypted password columns + meta envelope/settings; crypto.js PBKDF2+AES-256-CTR/HMAC; vault.js VaultStore with master wrap/zeroize), `src/service/clipboard.js` (TTL auto-clear), `src/viewmodel/VaultContext.js` (state, auto-lock timer), `src/ui` (Lock/Home/Row/Form/Settings/Toast screens), `App.js` screen switch. Tests: 12 model + 3 clipboard + 7 data (mocked db) + 4 UI (mocked context) — the 15 pure ones verified passing in-sandbox via a node shim. SPEC rewritten as W-01…W-36; README rewritten; .gitignore gained *.db. Pushed to `mobile/expo` (PR #2); `main` untouched.
+- **What I kept / changed:** Kept CTR+HMAC crypto (aes-js 3.x reality), kept Ionicons as the vendored vector-icon set (Font Awesome-style, no CDN), settings persisted in the SQLite meta row (no extra dep).
+- **Observations:** Couldn't run jest/expo in the sandbox — pure model+clipboard tests verified (15/15); data/UI tests need `npm test` on the Mint PC. The earlier bundling crash was a missing expo-crypto dep, fixed last round; the import-vs-deps audit is now part of the checklist.
+
+---
+
+## Session 31 — 2026-12-01 — fix hash.js API + testing-library screen stub (found by user's npm test)
+
+- **Task given to the AI:** User's `npm test` run: 18/26 pass; vault tests fail with `hash.sha256.array is not a function` / `hash.pbkdf2 undefined`; UI tests fail with "`render` function has not been called" from the `screen` export.
+- **What the AI produced:** Fixed `src/data/crypto.js` to use hash.js correctly with named imports (`pbkdf2.sha256(pw, salt, iters, len)`, `sha256().update().digest()`, `hmac(sha256, key).update().digest()`); rewrote `src/ui/ui.test.js` to use the queries returned by `render(...)` instead of the `screen` singleton (a stub in the installed @testing-library/react-native version). SPEC log row 6. Pushed to `mobile/expo`.
+- **What I kept / changed:** No behavior change — same constructions (PBKDF2-SHA256 100k, AES-256-CTR + HMAC-SHA256 encrypt-then-MAC), just the correct hash.js call shapes.
+- **Observations:** The sandbox can't run jest, so these were caught by the user's run — good evidence the test suite works. hash.js has no `sha256.array` static and `hmac.sha256(key, msg)` isn't the constructor form; the class-chaining forms are the reliable API.
+
+---
+
+## Session 32 — 2026-12-01 — fix round 2: PBKDF2 reimplemented, UI tests on react-test-renderer
+
+- **Task given to the AI:** User's `npm test` after last fix: 20/26. Remaining: `pbkdf2.sha256` undefined (hash.js named export unreliable in this build) and `render()` from @testing-library/react-native returns no query functions in the installed version.
+- **What the AI produced:** Replaced hash.js's pbkdf2 with a hand-rolled PBKDF2-HMAC-SHA256 inside `crypto.js` (built on the working `hmac`/`sha256` named imports) — verified byte-identical to `node:crypto` pbkdf2Sync in the sandbox (test vector match). Rewrote `ui.test.js` on `react-test-renderer` (ships with jest-expo, no new dep) using `findByProps({testID})` and text collection; removed the `@testing-library/react-native` devDep. SPEC log row 7. Pushed to `mobile/expo`.
+- **What I kept / changed:** Same crypto constructions; only the KDF plumbing changed.
+- **Observations:** Sandbox can't run jest, so each round is user-verified — the suite is doing its job (caught two real API bugs). Lesson: prefer node-verifiable primitives and double-check library export shapes against the actually-installed version rather than docs.
+
+---
+
+## Session 33 — 2026-12-01 — ERESOLVE version skew after expo install --fix
+
+- **Task given to the AI:** User ran `npm install && npx expo install --fix`; expo's internal install failed with ERESOLVE: react pinned to exactly 19.3.0 by the SDK, but react-test-renderer@^19.0.0 resolved to 19.3.1 (peer react ^19.3.1) — conflict. Also jest 29 vs jest-expo 58 wanting ~30.5.2, icons 14 vs expected ^15.0.2. Audit already clean (0 vulnerabilities).
+- **What the AI produced:** Pinned react and react-test-renderer to the exact same version (19.3.0), jest to ~30.5.2, @expo/vector-icons to ^15.0.2 — the versions SDK 58 expects (from the user's own expo output). README gained a re-sync one-liner (`npm i -D react-test-renderer@"$(node -p "require('react/package.json').version")"`) for future SDK bumps. SPEC log row 8. Pushed to `mobile/expo`.
+- **What I kept / changed:** Rule learned: react-test-renderer must ALWAYS exactly equal react; after any `expo install --fix`, re-sync it.
+- **Observations:** 0 vulnerabilities confirmed. The remaining warnings are peer-dep noise that the exact pins now resolve.
+
+---
+
+## Session 34 — 2026-12-01 — user-reported bugfix round (theming, keyboard, generator, popups, logout bug)
+
+- **Task given to the AI:** Eight real-usage bugs: oversized confirm-password field; save button hard to click when creating a master password; light theme not working; generator crashes (`crypto.getRandomValues` undefined — Hermes has no WebCrypto global); generator popup can't be closed without generating; default font should be 22; remove button-size option (buttons should follow font size); bigger back buttons; logout is slow and then wrongly offers "create a new vault".
+- **What the AI produced:** (1) LockScreen inputs fixed height + KeyboardAvoidingView (same on form/settings); (2) new `src/ui/theme.js` palette hook (`usePalette`) and every screen restyled from the palette — light theme now actually works; (3) `generatePassword` is now async and uses `expo-crypto.getRandomValuesAsync` (tests updated, 15/15 re-verified in-sandbox); (4) new `Popover` component (Modal + backdrop Pressable = tap-outside-to-close, flip-up, clamped, scrollable) used by the Edit ▾ menu and the 🎲 generator; (5) `DEFAULT_FONT_SIZE = 22`; (6) button-size setting removed, all paddings derive from font size; (7) back buttons enlarged (fs*1.35 + hitSlop); (8) root cause of the logout bug: `needsSetup` stayed true after the vault was created — now cleared on every successful open, so the lock screen always shows "Unlock" after logout; unlock slowness addressed by dropping new-vault PBKDF2 to 20k iterations, stored per-envelope (`iter` field) so 100k legacy vaults still open. SPEC log row 9. Pushed to `mobile/expo`.
+- **What I kept / changed:** All eight implemented as asked; KDF downgrade applies only to newly created/changed master passwords and is recorded in the envelope.
+- **Observations:** The screenshots weren't readable from the sandbox, so fixes were driven by the bug text. The logout bug was a state bug (needsSetup), not storage. Light theme "not working" was hardcoded dark hex values in every StyleSheet — fixed properly with a palette hook instead of a root background patch.
+
+---
+
+## Session 35 — 2026-12-01 — vault reset confusion + slow login + eye-button alignment
+
+- **Task given to the AI:** User: `npx expo start --clear` didn't clear vault data and login is still slow; eye button misaligned (screenshot unreadable from sandbox).
+- **What the AI produced:** (1) Explained `--clear` only clears Metro cache; README gained a "Resetting the vault data" section (`adb shell pm clear host.exp.exponent` / Expo Go clear data). (2) Slow login root cause: their vault was created with 100k PBKDF2 iterations — `VaultStore.open` now transparently re-wraps the DEK at 20k iterations on the next successful unlock and persists it, so existing vaults get fast without a reset. (3) Eye misalignment: the password input's bottom margin sat inside the flex row, making the row taller than the 46px button — moved the margin to the row, `alignSelf: "center"` on the buttons, `textAlignVertical: "center"` on inputs (lock screen + account form). SPEC log row 10. Pushed to `mobile/expo`.
+- **What I kept / changed:** No data loss: the KDF downgrade happens only after a successful master-password unlock and is stored in the envelope (`iter`).
+- **Observations:** Screenshot wasn't readable in the sandbox; diagnosed the alignment from the style structure (margin inside a centered flex row is the classic cause).
+
+---
+
+## Session 36 — 2026-12-01 — fast login (random DEK + SHA-256 verifier), generator crash, input scrollbars, Edit-dropdown cleanup
+
+- **Task given to the AI:** User: login is still not fast enough — "just use a random key, logging in should essentially just be comparing a string"; what makes login slow? Also: input boxes show a scrollbar; the password randomizer still crashes (`TypeError: undefined is not a function`); remove "Show password" from the Edit dropdown (eye in the form is enough); master-password Save button is hard to reach and add/change/remove is slow.
+- **What the AI produced:** (1) Explained the root cause: the master password was never the encryption key directly, but a KDF (PBKDF2, 20k–100k iterations of HMAC-SHA256 in pure JS on a phone CPU) ran on every unlock to derive the key-encryption-key — that, not "comparing a string", was the delay. The data key (DEK) was already random; switched the KEK derivation to a single SHA-256(salt + master) (`KDF_ITERATIONS = 1`, `dekWrap: "sha256"`), so unlock = one hash + one AES decrypt + one HMAC verify — effectively instant. Legacy PBKDF2 envelopes stay readable via the per-envelope `iter` field and are transparently re-wrapped at the fast verifier on next successful unlock. (2) Generator crash: metro default-wraps `require("expo-crypto")`, so `mod.getRandomValuesAsync` was undefined — now `mod.default || mod` with `globalThis.crypto.getRandomValues` and Math.random fallbacks; `generate()` wrapped in try/catch with a toast; same unwrap+fallback hardening in `crypto.js` `randomBytes` (so vault creation/master change can never crash on interop either). (3) Taller inputs to kill the inner scrollbar: lock screen 52px, form/settings `fs*1.9–2.1`, `textAlignVertical: "center"`, eye/mini buttons `alignSelf: "center"`. (4) "Show password" removed from the Edit ▾ popover and the viewmodel's `readPassword` action deleted entirely (copy path remains the only secret reader); W-29 marked Superseded. (5) Settings ScrollView `paddingBottom: 160` so Save/Cancel are reachable above the keyboard; master-password set/change/remove is now instant because of the fast KDF. SPEC log row 11. Pushed to `mobile/expo`.
+- **What I kept / changed:** DEK design unchanged (random 32 bytes, always); only the KEK derivation changed. Documented the tradeoff (fast verifier ≠ offline brute-force resistance on a stolen DB; Argon2 remains the dev-build upgrade) in README/SPEC/crypto.js comments.
+- **Observations:** The "comparing a string" intuition was right in spirit — the design goal is exactly that: wrap a random DEK under a cheap verifier instead of deriving the key from the password with a slow KDF. hash.js/aes-js round-trips re-verified against node:crypto in the sandbox; 15 pure model/clipboard tests still pass.
+
+---
+
+## Session 37 — 2026-12-01 — input scrollbars, direct Edit button, keyboard-aware settings, boxed generator steppers
+
+- **Task given to the AI:** User: inputs are still scrollable; remove the Edit dropdown (only one option — make Edit go straight to the form); add more room in settings for the master-password card — ideally scroll up just enough to show Save/Cancel based on keyboard height; make the generator's −/+ length buttons bigger, boxed, red outline for minus and green for plus.
+- **What the AI produced:** (1) `scrollEnabled={false}` on every single-line TextInput (lock screen, search, settings numbers, master-password fields, account form name/username/password/URL) — the Android scrollbar thumb can no longer appear; the multiline notes field keeps scrolling by design. (2) AccountRow's Edit ▾ popover removed entirely (Popover import, menu state, measureInWindow) — Edit now calls `onEdit(account)` directly; Popover remains only for the 🎲 generator menu. W-28 marked Superseded in SPEC. (3) SettingsScreen now listens to keyboard show/hide, stores `endCoordinates.height`, adds it to the ScrollView's paddingBottom (Android; iOS already resizes via KeyboardAvoidingView) and calls `scrollToEnd({animated:true})` on keyboard show and on each master-password input focus — so the card scrolls up exactly enough to put Save/Cancel above the keyboard; `keyboardShouldPersistTaps="handled"` so taps on buttons still register. (4) Generator steppers are now fs*1.7 square boxes with 2px borders — minus in `t.danger` (red), plus in new `t.ok` (green) palette key — bold fs*0.95 glyphs. SPEC log row 12. Pushed to `mobile/expo`.
+- **What I kept / changed:** All four as asked; no logic changes, UI-only round. ui.test.js unaffected (it never touched the Edit popover).
+- **Observations:** The persistent scrollbar on Android single-line inputs is the horizontal overflow thumb — `scrollEnabled={false}` is the definitive switch for it; fixed heights alone didn't suppress it.
+
+---
+
+## Session 38 — 2026-12-01 — smaller input text, delete-confirmation popup, more tests
+
+- **Task given to the AI:** User: "make the input text smaller" (scrollbars persisted); "add more UI tests if that helps"; add a popup asking for confirmation when clicking the trashcan on an account.
+- **What the AI produced:** (1) All TextInput font sizes dropped to fs*0.6 (lock, search, settings numbers + master card, account form) on top of the existing scrollEnabled={false} and fixed heights. (2) New `src/ui/ConfirmDialog.js` — centered Modal with backdrop-tap-to-cancel, warning icon, message, Cancel + red Delete; AccountRow's trash now opens it (`del-<name>`), only `confirm-ok` runs `deleteAccount`. (3) Tests: +7 model edge cases (clampTtl/clampAutoLock hardened so NaN/junk clamps to 0 instead of propagating NaN; font-size clamp/trim; unicode duplicate names; toAccountInfo unicode; generator determinism with injected rand, NaN length, single-charset) and +7 UI tests (home empty state, search filtering, Edit opens form directly, delete confirm/cancel flow, wrong-password error text, eye toggle flips secureTextEntry, settings theme radios + master-password actions for both hasMaster states). 22 pure tests re-verified in-sandbox (ALL PASS); UI suite now 11 tests. SPEC log row 13, W-02/W-19 notes updated. Pushed to `mobile/expo`.
+- **What I kept / changed:** The clamp hardening was a real (if small) bug found while writing the edge-case tests — NaN TTL used to propagate into the timer math; now junk means "disabled", matching the checkbox semantics.
+- **Observations:** UI tests run on react-test-renderer with a mocked viewmodel; RN's jest mock renders Modal children only when visible, which is what makes the delete-confirm flow assertable (dialog appears after trash press, gone after cancel).
+
+---
+
+## Session 39 — 2026-12-01 — controls scaled up ~1.5x vs text (last scrollbar attempt)
+
+- **Task given to the AI:** User: "make the buttons larger in proportion to the text, like 1.5x larger, surely that fixes this finally?" — the input scrollbar is basically the only issue left.
+- **What the AI produced:** Scaled every interactive control up ~1.5x relative to its text while keeping input text at fs*0.6 and scrollEnabled={false} on all single-line fields: lock inputs/eye Math.max(56, fs*2.4), account-form inputs + eye/dice buttons fs*2.5, notes minHeight fs*3.2, settings numInput/input fs*2.3, search + header icon buttons fs*2.1, row action buttons minHeight fs*2.0 with paddingVertical fs*0.55, save/generate/small/dialog buttons and generator steppers (fs*2.1) all fs-scaled, back buttons padding 10. SPEC log row 14. Pushed to `mobile/expo`.
+- **What I kept / changed:** UI-only change, no logic; the only intentionally scrollable field left is the multiline Notes box (scrolling there is legitimate; it got taller so it overflows less often).
+- **Observations:** If a scrollbar still shows on a single-line field after this, the remaining lever is the horizontal overflow of long generated passwords in the narrow pw-row input — scrollEnabled={false} already suppresses it, and the wider row (bigger buttons were the complaint) plus smaller text shrinks overflow further. Worth one on-device check.
+
+---
+
+## Session 40 — 2026-12-01 — how to install the app permanently on the phone
+
+- **Task given to the AI:** User asked how to download the app to their phone permanently (Expo Go is only a dev client).
+- **What the AI produced:** Explained the two routes and committed the config for both: (1) EAS Build — `npx eas-cli login` (free expo.dev account) then `npx eas-cli build --platform android --profile preview` produces a downloadable APK (no Android SDK needed on the PC); committed `eas.json` with preview=APK / production=AAB profiles. (2) Local build — JDK 17 + Android SDK, `npx expo prebuild`, `npx expo run:android` over USB. Also set `android.versionCode: 1` and `android.allowBackup: false` in app.json (the SPEC already required the DB to be excluded from Android backups — now it actually is), gitignored `/android` `/ios`, and documented everything in a new README section "Installing on your phone permanently". SPEC log row 15. Pushed to `mobile/expo`.
+- **What I kept / changed:** No app code touched; all native modules used (expo-sqlite, expo-crypto, expo-clipboard, expo-secure-store) are standard Expo SDK packages, so EAS Build compiles them into the APK automatically — no config plugins needed.
+- **Observations:** Each code change needs a fresh EAS build to reach the installed APK; Expo Go stays the fast loop for development. First EAS build takes ~5–15 min (cached afterwards).
+
+---
+
+## Session 41 — 2026-12-01 — eas.json buildType fix (app-bundle)
+
+- **Task given to the AI:** User ran `npx eas-cli build --platform android --profile preview` and EAS rejected the committed eas.json: `build.production.android.buildType must be one of [apk, app-bundle]`.
+- **What the AI produced:** Changed production `buildType` from `aab` to `app-bundle` (the enum EAS actually accepts; `apk` in preview was already valid), re-validated the JSON, updated the README wording, SPEC log row 16. Pushed to `mobile/expo`.
+- **What I kept / changed:** One-word fix; the preview APK profile the user actually needs was never invalid.
+- **Observations:** EAS validates the whole file even when building another profile — worth remembering: any invalid key anywhere fails every build.
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>

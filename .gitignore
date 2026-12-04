@@ -5,3 +5,8 @@ dist/
 *.tmp
 .DS_Store
 Thumbs.db
+.expo/
+*.db
+*.db-journal
+/android/
+/ios/
