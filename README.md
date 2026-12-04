@@ -96,7 +96,7 @@ npx eas-cli build --platform android --profile preview
 ```
 
 `eas.json` is committed: `preview` builds a directly installable APK,
-`production` builds an AAB for the Play Store. Every code change needs a new
+`production` builds an app-bundle (AAB) for the Play Store (`app-bundle`, not `aab` — EAS rejects the latter). Every code change needs a new
 build to reach the installed app (for day-to-day development keep using Expo Go
 as before).
 

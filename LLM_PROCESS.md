@@ -327,6 +327,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 41 — 2026-12-01 — eas.json buildType fix (app-bundle)
+
+- **Task given to the AI:** User ran `npx eas-cli build --platform android --profile preview` and EAS rejected the committed eas.json: `build.production.android.buildType must be one of [apk, app-bundle]`.
+- **What the AI produced:** Changed production `buildType` from `aab` to `app-bundle` (the enum EAS actually accepts; `apk` in preview was already valid), re-validated the JSON, updated the README wording, SPEC log row 16. Pushed to `mobile/expo`.
+- **What I kept / changed:** One-word fix; the preview APK profile the user actually needs was never invalid.
+- **Observations:** EAS validates the whole file even when building another profile — worth remembering: any invalid key anywhere fails every build.
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>
