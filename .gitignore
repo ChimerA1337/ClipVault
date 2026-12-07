@@ -1,7 +1,0 @@
-target/
-node_modules/
-dist/
-*.enc
-*.tmp
-.DS_Store
-Thumbs.db
