@@ -336,6 +336,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 42 — 2026-12-01 — GrapheneOS: APK download stuck at full size
+
+- **Task given to the AI:** User on GrapheneOS: the EAS preview APK download gets stuck at 75.84MB/75.84MB — how to fix, what is the issue?
+- **What the AI produced:** Diagnosis + README troubleshooting section (mobile/expo): 75.84MB is expected — EAS preview APKs are universal (all 4 ABIs + JS bundle), so ~70–90MB is normal, not corruption. Stuck at exactly full size means the transfer finished and the *finalize/write* step hangs: typical causes on GrapheneOS are insufficient free storage (APK written + extracted by Package Manager, ~3x size needed transiently), the browser lacking the Files-and-media permission, or battery/background restrictions suspending the browser. Fixes: check free storage; Settings → Apps → browser → Permissions → Files and media → Allow and Battery → Unrestricted; keep the browser foregrounded; first check a file manager's Downloads folder (a full-size .apk there means the download actually completed — tap it and allow unknown-source install). Most reliable on hardened phones: download the artifact on the PC and `adb install clipvault.apk` (or `adb push` to /sdcard/Download and tap in a file manager). SPEC log row 17. Pushed to `mobile/expo`.
+- **What I kept / changed:** Docs only; no app changes.
+- **Observations:** If size itself becomes the problem, the lever is per-ABI builds (gradle abi splits after `expo prebuild`) or the Play Store AAB route (auto-splits per device) — not needed for a local demo if ~250MB is free.
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>

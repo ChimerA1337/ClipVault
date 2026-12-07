@@ -106,6 +106,28 @@ Alternative without the cloud: a local build needs the Android SDK + JDK 17
 plugged in via USB (USB debugging on). The `/android` and `/ios` folders from
 `prebuild` are gitignored.
 
+### Troubleshooting the APK download/install (e.g. GrapheneOS)
+
+- A preview APK is ~70–90 MB: EAS builds a *universal* APK with native libs
+  for all CPU architectures (arm64/arm32/x86/x86_64) plus the JS bundle. That
+  size is normal, not corruption.
+- "Stuck at 75.84MB/75.84MB" means the transfer finished but finalizing the
+  file hangs. Usual causes: not enough free storage (the APK is written AND
+  extracted by the package manager — keep ~3× the APK size free), the
+  browser missing the "Files and media" permission, or the browser being
+  battery-restricted/backgrounded (GrapheneOS suspends background apps).
+  Fixes: Settings → Storage (free space); Settings → Apps → browser →
+  Permissions → Files and media → Allow; same app → Battery → Unrestricted;
+  keep the browser in the foreground while downloading.
+- Check a file manager's Downloads folder first: if the .apk is there at full
+  size, the download actually completed — tap it, allow "install unknown
+  apps" for that app, and install.
+- Most reliable on hardened phones: download on the PC and install via ADB:
+  get the artifact URL from the EAS build page, save it as clipvault.apk on the
+  PC, then run `adb install clipvault.apk` (phone: Developer options → USB
+  debugging on), or `adb push clipvault.apk /sdcard/Download/` and tap the file
+  in a file manager.
+
 ## Security model
 
 - SQLite file lives in the app sandbox; **password columns are always encrypted**
