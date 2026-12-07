@@ -2,6 +2,9 @@ const invoke = (...args) => window.__TAURI__.core.invoke(...args);
 
 const ICON_EYE = '<svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 8s2.5-4.5 7-4.5S15 8 15 8s-2.5 4.5-7 4.5S1 8 1 8z"/><circle cx="8" cy="8" r="2"/></svg>';
 const ICON_EYE_OFF = '<svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 8s2.5-4.5 7-4.5S15 8 15 8s-2.5 4.5-7 4.5S1 8 1 8z"/><circle cx="8" cy="8" r="2"/><line x1="2.5" y1="13.5" x2="13.5" y2="2.5"/></svg>';
+const ICON_KEY = '<svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="10.5" r="2.5"/><path d="M7.5 8.5 14 2"/><path d="M11.5 4.5 13.5 6.5"/><path d="M9.5 6.5 11 8"/></svg>';
+const ICON_USER = '<svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="5" r="2.5"/><path d="M2.5 14c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/></svg>';
+const ICON_CHEVRON = '<svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>';
 
 export const MAX_TTL = 3600;
 export const MIN_FONT_SIZE = 10;
@@ -63,6 +66,38 @@ export function copyLabelFor(account) {
 export function resolveTheme(choice, prefersDark) {
   if (choice === "system") return prefersDark ? "dark" : "light";
   return choice === "light" || choice === "dark" ? choice : "dark";
+}
+
+export const LAYOUT_KEY = "clipvault.layout";
+export const COLUMNS_KEY = "clipvault.columns";
+export const MIN_COLUMNS = 3;
+export const MAX_COLUMNS = 5;
+export const DEFAULT_COLUMNS = 4;
+
+export function parseLayout(value) {
+  return value === "compact" ? "compact" : "list";
+}
+
+export function parseColumns(value) {
+  if (value === null || value === undefined || String(value).trim() === "") return DEFAULT_COLUMNS;
+  const n = Math.round(Number(value));
+  if (!Number.isFinite(n)) return DEFAULT_COLUMNS;
+  return Math.min(MAX_COLUMNS, Math.max(MIN_COLUMNS, n));
+}
+
+// Compact boxes show initials when the full name does not fit the box.
+export function initialsFor(name) {
+  const words = String(name).trim().split(/[\s\-_./\\]+/).filter(Boolean);
+  if (words.length === 0) return "?";
+  if (words.length === 1) {
+    const chars = [...words[0]];
+    return (chars[0] + (chars[1] || "")).toUpperCase();
+  }
+  return words.slice(0, 2).map((w) => [...w][0].toUpperCase()).join("");
+}
+
+export function boxLabel(name, fits) {
+  return fits ? name : initialsFor(name);
 }
 
 export const MIN_PW_LEN = 8;
@@ -158,11 +193,19 @@ async function init() {
     confirmYes: $("confirm-yes"),
     confirmNo: $("confirm-no"),
     toast: $("toast"),
+    boxMenu: $("box-menu"),
+    bmEdit: $("bm-edit"),
+    bmDelete: $("bm-delete"),
+    columnsRow: $("columns-row"),
   };
 
   let accounts = [];
   let editing = null;
   let toastTimer = null;
+  let layout = "list";
+  let columns = DEFAULT_COLUMNS;
+  let boxAccount = null;
+  let boxTrigger = null;
 
   function toast(msg, ms = 2600) {
     els.toast.textContent = msg;
@@ -228,14 +271,35 @@ async function init() {
       theme = localStorage.getItem(THEME_KEY) || "system";
       fontSize = parseFontSize(localStorage.getItem(FONT_SIZE_KEY)) ?? DEFAULT_FONT_SIZE;
       aot = localStorage.getItem(AOT_KEY) === "1";
+      layout = parseLayout(localStorage.getItem(LAYOUT_KEY));
+      columns = parseColumns(localStorage.getItem(COLUMNS_KEY));
     } catch {}
     applyTheme(theme);
     applyFontSize(fontSize);
     document.querySelectorAll('input[name="theme"]').forEach((r) => {
       r.checked = r.value === theme;
     });
+    document.querySelectorAll('input[name="layout"]').forEach((r) => {
+      r.checked = r.value === layout;
+    });
+    document.querySelectorAll('input[name="columns"]').forEach((r) => {
+      r.checked = r.value === String(columns);
+    });
     els.fontSize.value = fontSize;
     els.aot.checked = aot;
+    applyLayout();
+  }
+
+  function applyLayout() {
+    const compact = layout === "compact";
+    els.list.classList.toggle("compact", compact);
+    els.list.style.setProperty("--cols", String(columns));
+    els.columnsRow.classList.toggle("hidden", !compact);
+    try {
+      localStorage.setItem(LAYOUT_KEY, layout);
+      localStorage.setItem(COLUMNS_KEY, String(columns));
+    } catch {}
+    renderAccounts();
   }
 
   async function refreshMasterStatus() {
@@ -323,35 +387,83 @@ async function init() {
       return;
     }
     for (const a of filtered) {
-      const li = document.createElement("li");
-      li.className = "account";
-
-      const info = document.createElement("div");
-      info.className = "info";
-      const name = document.createElement("div");
-      name.className = "name";
-      name.textContent = a.name;
-      const user = document.createElement("div");
-      user.className = "username";
-      user.textContent = a.username + (a.url ? "  ·  " + a.url : "");
-      info.appendChild(name);
-      info.appendChild(user);
-
-      const actions = document.createElement("div");
-      actions.className = "actions";
-      actions.appendChild(
-        makeBtn("Copy Password", "primary", () => copySecret("copy_password", a.name))
-      );
-      actions.appendChild(
-        makeBtn(copyLabelFor(a), "", () => copySecret("copy_username", a.name))
-      );
-      actions.appendChild(makeBtn("Edit", "", (btn) => openModal(a, btn)));
-      actions.appendChild(makeBtn("Delete", "danger", (btn) => removeAccount(a.name, btn)));
-
-      li.appendChild(info);
-      li.appendChild(actions);
-      els.list.appendChild(li);
+      els.list.appendChild(layout === "compact" ? buildBox(a) : buildRow(a));
     }
+  }
+
+  function buildRow(a) {
+    const li = document.createElement("li");
+    li.className = "account";
+
+    const info = document.createElement("div");
+    info.className = "info";
+    const name = document.createElement("div");
+    name.className = "name";
+    name.textContent = a.name;
+    const user = document.createElement("div");
+    user.className = "username";
+    user.textContent = a.username + (a.url ? "  ·  " + a.url : "");
+    info.appendChild(name);
+    info.appendChild(user);
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+    actions.appendChild(
+      makeBtn("Copy Password", "primary", () => copySecret("copy_password", a.name))
+    );
+    actions.appendChild(
+      makeBtn(copyLabelFor(a), "", () => copySecret("copy_username", a.name))
+    );
+    actions.appendChild(makeBtn("Edit", "", (btn) => openModal(a, btn)));
+    actions.appendChild(makeBtn("Delete", "danger", (btn) => removeAccount(a.name, btn)));
+
+    li.appendChild(info);
+    li.appendChild(actions);
+    return li;
+  }
+
+  function iconBtn(icon, title, onClick) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.title = title;
+    b.setAttribute("aria-label", title);
+    b.innerHTML = icon;
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      onClick(e.currentTarget);
+    });
+    return b;
+  }
+
+  // Compact mode: a square box with just the name (initials if it doesn't fit)
+  // and three icon buttons that ease in on hover; the ▾ opens Edit/Delete.
+  function buildBox(a) {
+    const li = document.createElement("li");
+    li.className = "account box";
+
+    const name = document.createElement("div");
+    name.className = "name";
+    name.textContent = a.name;
+    li.appendChild(name);
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+    actions.appendChild(iconBtn(ICON_KEY, "Copy password", () => copySecret("copy_password", a.name)));
+    actions.appendChild(iconBtn(ICON_USER, copyLabelFor(a), () => copySecret("copy_username", a.name)));
+    actions.appendChild(iconBtn(ICON_CHEVRON, "Edit or delete…", (btn) => openBoxMenu(a, btn)));
+    li.appendChild(actions);
+
+    els.list.appendChild(li);
+    // swap to initials when the full name overflows the box
+    name.textContent = boxLabel(a.name, name.scrollWidth <= name.clientWidth);
+    return li;
+  }
+
+  function openBoxMenu(a, trigger) {
+    boxAccount = a;
+    boxTrigger = trigger;
+    els.boxMenu.classList.remove("hidden");
+    placeNear(els.boxMenu, trigger);
   }
 
   async function copySecret(cmd, name) {
@@ -597,6 +709,9 @@ async function init() {
     if (!els.genMenu.classList.contains("hidden") && !els.genMenu.contains(e.target)) {
       els.genMenu.classList.add("hidden");
     }
+    if (!els.boxMenu.classList.contains("hidden") && !els.boxMenu.contains(e.target)) {
+      els.boxMenu.classList.add("hidden");
+    }
   });
   els.fPassToggle.addEventListener("click", async () => {
     if (editing && els.fPass.value === "") {
@@ -612,6 +727,27 @@ async function init() {
   document.querySelectorAll('input[name="theme"]').forEach((r) => {
     r.addEventListener("change", () => applyTheme(r.value));
   });
+  document.querySelectorAll('input[name="layout"]').forEach((r) => {
+    r.addEventListener("change", () => {
+      layout = parseLayout(r.value);
+      applyLayout();
+    });
+  });
+  document.querySelectorAll('input[name="columns"]').forEach((r) => {
+    r.addEventListener("change", () => {
+      columns = parseColumns(r.value);
+      applyLayout();
+    });
+  });
+  els.bmEdit.addEventListener("click", () => {
+    els.boxMenu.classList.add("hidden");
+    if (boxAccount) openModal(boxAccount, boxTrigger);
+  });
+  els.bmDelete.addEventListener("click", () => {
+    els.boxMenu.classList.add("hidden");
+    if (boxAccount) removeAccount(boxAccount.name, boxTrigger);
+  });
+  window.addEventListener("resize", () => renderAccounts());
   els.fontSave.addEventListener("click", () => {
     const n = parseFontSize(els.fontSize.value);
     if (n === null) {

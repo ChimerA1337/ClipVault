@@ -430,3 +430,75 @@ select:focus {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
+
+/* Compact layout: square account boxes in a configurable grid (W-48/W-49).
+   Each box shows the name (initials if too long); three icon buttons ease in
+   on hover at the bottom of the box. */
+#account-list.compact {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
+  gap: var(--space-2);
+  align-content: start;
+}
+
+#account-list.compact .account {
+  aspect-ratio: 1 / 1;
+  margin-bottom: 0;
+  padding: var(--space-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+
+#account-list.compact .account .name {
+  font-size: 0.95em;
+  text-align: center;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#account-list.compact .account .actions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  opacity: 0;
+  transform: translateY(0.5em);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+#account-list.compact .account:hover .actions,
+#account-list.compact .account:focus-within .actions {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+#account-list.compact .account .actions button {
+  width: auto;
+  padding: 0.35em 0.45em;
+  font-size: 1em;
+}
+
+#account-list.compact .account .actions button svg {
+  display: block;
+}
+
+.box-menu {
+  width: 10em;
+}
+
+.box-menu button {
+  width: 100%;
+  text-align: left;
+  margin: var(--space-1) 0;
+}

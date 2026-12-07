@@ -59,6 +59,16 @@
         <button id="font-save" class="primary">Apply</button>
       </div>
       <p class="hint">Range: 10–42 px. Scales all text and buttons.</p>
+      <h3>Layout</h3>
+      <label class="radio"><input type="radio" name="layout" value="list" /> List — full rows</label>
+      <label class="radio"><input type="radio" name="layout" value="compact" /> Compact — square boxes</label>
+      <div id="columns-row" class="hidden">
+        <h3>Boxes per row</h3>
+        <label class="radio"><input type="radio" name="columns" value="3" /> 3</label>
+        <label class="radio"><input type="radio" name="columns" value="4" /> 4</label>
+        <label class="radio"><input type="radio" name="columns" value="5" /> 5</label>
+        <p class="hint">Boxes show the account name (initials if it doesn't fit); hover a box to reveal the copy/edit icons.</p>
+      </div>
       <h3>Window</h3>
       <label class="radio"><input type="checkbox" id="always-on-top" /> Always on top (for a small detached window)</label>
       <p class="hint">The window is freely resizable (down to a small panel) and can be fullscreened or half-screened with your window manager.</p>
@@ -124,6 +134,11 @@
       </div>
       <p id="mp-error" class="error"></p>
     </div>
+  </div>
+
+  <div id="box-menu" class="gen-menu box-menu hidden">
+    <button id="bm-edit" type="button">Edit</button>
+    <button id="bm-delete" type="button" class="danger">Delete</button>
   </div>
 
   <div id="toast"></div>

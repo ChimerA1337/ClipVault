@@ -10,12 +10,19 @@ import {
   copyLabelFor,
   resolveTheme,
   generatePassword,
+  parseLayout,
+  parseColumns,
+  initialsFor,
+  boxLabel,
   MIN_FONT_SIZE,
   MAX_FONT_SIZE,
   DEFAULT_FONT_SIZE,
   MAX_TTL,
   MIN_PW_LEN,
   MAX_PW_LEN,
+  MIN_COLUMNS,
+  MAX_COLUMNS,
+  DEFAULT_COLUMNS,
 } from "./main.js";
 
 const accounts = [
@@ -137,4 +144,38 @@ test("generatePassword produces different values on successive calls", () => {
   const a = generatePassword({ length: 32, lower: true, upper: true, numbers: true, symbols: true });
   const b = generatePassword({ length: 32, lower: true, upper: true, numbers: true, symbols: true });
   assert.notEqual(a, b);
+});
+
+test("parseLayout accepts list/compact and defaults to list on junk", () => {
+  assert.equal(parseLayout("compact"), "compact");
+  assert.equal(parseLayout("list"), "list");
+  assert.equal(parseLayout("bogus"), "list");
+  assert.equal(parseLayout(null), "list");
+  assert.equal(parseLayout(undefined), "list");
+});
+
+test("parseColumns clamps to 3..5 and falls back to the default on junk", () => {
+  assert.equal(parseColumns("3"), 3);
+  assert.equal(parseColumns("4"), DEFAULT_COLUMNS);
+  assert.equal(parseColumns("5"), 5);
+  assert.equal(parseColumns("1"), MIN_COLUMNS);
+  assert.equal(parseColumns("99"), MAX_COLUMNS);
+  assert.equal(parseColumns("4.6"), 5);
+  assert.equal(parseColumns("abc"), DEFAULT_COLUMNS);
+  assert.equal(parseColumns(null), DEFAULT_COLUMNS);
+});
+
+test("initialsFor: single word -> first two letters, multi-word -> first letters of first two words", () => {
+  assert.equal(initialsFor("GitHub"), "GI");
+  assert.equal(initialsFor("bank"), "BA");
+  assert.equal(initialsFor("My Bank Account"), "MB");
+  assert.equal(initialsFor("  spaced  out  "), "SO");
+  assert.equal(initialsFor("Büro"), "BÜ");
+  assert.equal(initialsFor("a"), "A");
+  assert.equal(initialsFor("   "), "?");
+});
+
+test("boxLabel shows the name when it fits, initials when it doesn't", () => {
+  assert.equal(boxLabel("GitHub", true), "GitHub");
+  assert.equal(boxLabel("Very Long Account Name", false), "VL");
 });

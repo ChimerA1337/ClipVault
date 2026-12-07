@@ -147,6 +147,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 21 — 2026-12-01 — desktop compact mode: square account boxes, hover icons, edit/delete dropdown, 3/4/5 per row
+
+- **Task given to the AI:** User (desktop version, `main`): add a "compact" mode where every account is a square box with three icons (copy password, copy username, edit) that ease in on hover; the edit dropdown offers Edit or Delete; boxes show only the account name, or initials when the name is too long; and a setting for 3, 4 or 5 boxes per row.
+- **What the AI produced:** Purely frontend (settings on desktop are localStorage, so no Rust changes): Settings gained a Layout radio (List/Compact) and a "Boxes per row" radio group (3/4/5, visible only in compact mode), persisted under `clipvault.layout`/`clipvault.columns`. In compact mode `#account-list` becomes a CSS grid (`repeat(var(--cols), 1fr)`) of `aspect-ratio: 1` boxes showing the centered name; if `scrollWidth > clientWidth` the label swaps to `initialsFor(name)` (first two letters of a single word, or first letters of the first two words; re-evaluated on window resize). On `:hover`/`:focus-within` a bottom bar with three SVG icon buttons (key = copy password, user = copy username/email, chevron = menu) fades/slides in via CSS transition. The chevron opens `#box-menu`, an anchored dropdown (shared `placeNear`) with Edit (opens the account modal) and Delete (existing confirm modal). New pure helpers `parseLayout`/`parseColumns`/`initialsFor`/`boxLabel` are exported and unit-tested — writing the test caught that `Number(null)===0` made `parseColumns(null)` clamp to 3 instead of the default; fixed. JS tests 19/19 pass (`node --test`). SPEC W-48/W-49 + log row 18. Branch `vibe/compact-mode-2461e3`, draft PR to `main`.
+- **What I kept / changed:** List mode untouched (same four text buttons per row); compact mode replaces them with icon buttons + dropdown per the request. Delete still requires confirmation in both layouts.
+- **Observations:** Could not compile the Tauri app in the sandbox (no webkit2gtk), but the change is webview-only — `cargo` side untouched, so the existing Rust tests are unaffected; JS suite runs green under plain node.
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>

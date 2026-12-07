@@ -5,6 +5,7 @@ system clipboard with **one click**. Built with **Tauri v2**: a Rust backend
 running inside a native webview, and a dependency-free vanilla HTML/CSS/JS
 frontend (no npm build step). Secrets live in an encrypted vault file on disk —
 never in plaintext.
+Two layouts are available in Settings: the default **list** (full rows) and **compact** — square account boxes with the name (initials if it doesn't fit) and copy-password / copy-username / edit icons that appear on hover, with 3/4/5 boxes per row configurable.
 
 ## Architecture: MVVM
 
