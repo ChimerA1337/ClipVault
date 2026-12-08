@@ -69,32 +69,18 @@ export function resolveTheme(choice, prefersDark) {
 }
 
 export const LAYOUT_KEY = "clipvault.layout";
-export const COLUMNS_KEY = "clipvault.columns";
-export const MIN_COLUMNS = 3;
-export const MAX_COLUMNS = 5;
-export const DEFAULT_COLUMNS = 4;
+// Compact mode is fully responsive: the column count adapts to the window
+// width (no per-row/box-size settings — the user reverted those).
+export const MIN_BOX_WIDTH = 110; // px; boxes never get narrower than this
 
 export function parseLayout(value) {
   return value === "compact" ? "compact" : "list";
 }
 
-export function parseColumns(value) {
-  if (value === null || value === undefined || String(value).trim() === "") return DEFAULT_COLUMNS;
-  const n = Math.round(Number(value));
-  if (!Number.isFinite(n)) return DEFAULT_COLUMNS;
-  return Math.min(MAX_COLUMNS, Math.max(MIN_COLUMNS, n));
-}
-
-export const BOX_SIZE_KEY = "clipvault.boxSize";
-export const MIN_BOX_SIZE = 80;
-export const MAX_BOX_SIZE = 240;
-export const DEFAULT_BOX_SIZE = 128;
-
-export function parseBoxSize(value) {
-  if (value === null || value === undefined || String(value).trim() === "") return DEFAULT_BOX_SIZE;
-  const n = Math.round(Number(value));
-  if (!Number.isFinite(n)) return DEFAULT_BOX_SIZE;
-  return Math.min(MAX_BOX_SIZE, Math.max(MIN_BOX_SIZE, n));
+// How many columns of at least minBox px fit into availPx (with gap between).
+export function columnsForWidth(availPx, minBox = MIN_BOX_WIDTH, gap = 8) {
+  if (!Number.isFinite(availPx) || availPx <= 0) return 1;
+  return Math.max(1, Math.floor((availPx + gap) / (minBox + gap)));
 }
 
 // Compact boxes show initials when the full name does not fit the box.
@@ -209,15 +195,12 @@ async function init() {
     boxBackdrop: $("box-backdrop"),
     bmEdit: $("bm-edit"),
     bmDelete: $("bm-delete"),
-    columnsRow: $("columns-row"),
   };
 
   let accounts = [];
   let editing = null;
   let toastTimer = null;
   let layout = "list";
-  let columns = DEFAULT_COLUMNS;
-  let boxSize = DEFAULT_BOX_SIZE;
   let boxAccount = null;
   let boxTrigger = null;
 
@@ -286,8 +269,6 @@ async function init() {
       fontSize = parseFontSize(localStorage.getItem(FONT_SIZE_KEY)) ?? DEFAULT_FONT_SIZE;
       aot = localStorage.getItem(AOT_KEY) === "1";
       layout = parseLayout(localStorage.getItem(LAYOUT_KEY));
-      columns = parseColumns(localStorage.getItem(COLUMNS_KEY));
-      boxSize = parseBoxSize(localStorage.getItem(BOX_SIZE_KEY));
     } catch {}
     applyTheme(theme);
     applyFontSize(fontSize);
@@ -297,12 +278,7 @@ async function init() {
     document.querySelectorAll('input[name="layout"]').forEach((r) => {
       r.checked = r.value === layout;
     });
-    document.querySelectorAll('input[name="columns"]').forEach((r) => {
-      r.checked = r.value === String(columns);
-    });
-    document.querySelectorAll('input[name="boxsize"]').forEach((r) => {
-      r.checked = r.value === String(boxSize);
-    });
+
     els.fontSize.value = fontSize;
     els.aot.checked = aot;
     applyLayout();
@@ -311,16 +287,21 @@ async function init() {
   function applyLayout() {
     const compact = layout === "compact";
     els.list.classList.toggle("compact", compact);
-    // inline, not var(): repeat(var(--n), ...) is unreliable in WebKitGTK.
-    // Fixed-size boxes: N columns of exactly boxSize px (square rows set in sizeBoxes).
-    els.list.style.gridTemplateColumns = compact ? `repeat(${columns}, ${boxSize}px)` : "";
-    els.columnsRow.classList.toggle("hidden", !compact);
     try {
       localStorage.setItem(LAYOUT_KEY, layout);
-      localStorage.setItem(COLUMNS_KEY, String(columns));
-      localStorage.setItem(BOX_SIZE_KEY, String(boxSize));
     } catch {}
     renderAccounts();
+  }
+
+  // Responsive compact grid: as many columns as fit at >= MIN_BOX_WIDTH each.
+  function listMetrics() {
+    const cs = getComputedStyle(els.list);
+    const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    const gap = parseFloat(cs.columnGap) || 0;
+    const avail = els.list.clientWidth - padX;
+    const cols = columnsForWidth(avail, MIN_BOX_WIDTH, gap);
+    const colW = cols > 0 ? (avail - gap * (cols - 1)) / cols : 0;
+    return { cols, gap, colW };
   }
 
   async function refreshMasterStatus() {
@@ -414,11 +395,20 @@ async function init() {
     sizeBoxes();
   }
 
-  // Compact boxes are fixed-size squares: rows are exactly boxSize px tall.
-  // (explicit px grid-auto-rows instead of aspect-ratio — WebKitGTK mis-sizes
-  // aspect-ratio grid rows after resizes, which made boxes overlap)
+  // Compact boxes are squares that adapt to the window: column count from the
+  // available width, row height = measured column width in px. (explicit px
+  // grid-auto-rows instead of aspect-ratio — WebKitGTK mis-sizes aspect-ratio
+  // grid rows after resizes, which made boxes overlap)
   function sizeBoxes() {
-    els.list.style.gridAutoRows = layout === "compact" ? `${boxSize}px` : "";
+    if (layout !== "compact") {
+      els.list.style.gridTemplateColumns = "";
+      els.list.style.gridAutoRows = "";
+      return;
+    }
+    const { cols, colW } = listMetrics();
+    // inline, not var(): repeat(var(--n), ...) is unreliable in WebKitGTK
+    els.list.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+    if (colW > 0) els.list.style.gridAutoRows = `${Math.round(colW)}px`;
   }
 
   function buildRow(a) {
@@ -769,18 +759,7 @@ async function init() {
       applyLayout();
     });
   });
-  document.querySelectorAll('input[name="columns"]').forEach((r) => {
-    r.addEventListener("change", () => {
-      columns = parseColumns(r.value);
-      applyLayout();
-    });
-  });
-  document.querySelectorAll('input[name="boxsize"]').forEach((r) => {
-    r.addEventListener("change", () => {
-      boxSize = parseBoxSize(r.value);
-      applyLayout();
-    });
-  });
+
   // the transparent backdrop guarantees "click outside closes" even where the
   // menu overlaps a box (the topmost element would otherwise eat the click)
   els.boxBackdrop.addEventListener("click", closeBoxMenu);

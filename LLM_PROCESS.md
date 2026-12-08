@@ -183,6 +183,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 25 — 2026-12-01 — revert box-size/columns settings; compact grid becomes fully responsive
+
+- **Task given to the AI:** User: "the box sizes and being able to choose 3-5 grids was a bad idea. undo it, and make box size adapt responsively to the size of the app window and the three buttons that ease in when you hover over an account box."
+- **What the AI produced:** Removed the Boxes-per-row and Box-size settings entirely (HTML radios, JS state/listeners/localStorage keys, `parseColumns`/`parseBoxSize` + their tests, `.radio-row` CSS); W-49 marked Dropped in SPEC. Compact mode is now responsive: `columnsForWidth(avail, minBox=110, gap)` (exported, unit-tested) computes how many ≥110px columns fit the current list width; `sizeBoxes()` sets inline `grid-template-columns: repeat(N, minmax(0,1fr))` and `grid-auto-rows` to the measured column width in px, so boxes are squares that grow/shrink with the window; recomputed on every render and on window resize. No `aspect-ratio` (WebKitGTK overlap bug) and no `var()` in `repeat()`. The three hover-ease-in icon buttons and the dropdown backdrop/Escape click-out from the previous round are unchanged. JS tests 19/19. SPEC log row 21. Pushed to `desktop` (PR #4).
+- **What I kept / changed:** Only the sizing model changed; hover icons, initials fallback, backdrop dropdown, list mode all intact.
+- **Observations:** Responsive-by-JS (measured px) instead of `auto-fill/minmax` because WebKitGTK mishandles auto-fill minmax and var-in-repeat; explicit inline px values are deterministic there.
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>

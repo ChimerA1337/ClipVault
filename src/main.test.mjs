@@ -11,8 +11,7 @@ import {
   resolveTheme,
   generatePassword,
   parseLayout,
-  parseColumns,
-  parseBoxSize,
+  columnsForWidth,
   initialsFor,
   boxLabel,
   MIN_FONT_SIZE,
@@ -21,12 +20,7 @@ import {
   MAX_TTL,
   MIN_PW_LEN,
   MAX_PW_LEN,
-  MIN_COLUMNS,
-  MAX_COLUMNS,
-  DEFAULT_COLUMNS,
-  MIN_BOX_SIZE,
-  MAX_BOX_SIZE,
-  DEFAULT_BOX_SIZE,
+  MIN_BOX_WIDTH,
 } from "./main.js";
 
 const accounts = [
@@ -158,15 +152,16 @@ test("parseLayout accepts list/compact and defaults to list on junk", () => {
   assert.equal(parseLayout(undefined), "list");
 });
 
-test("parseColumns clamps to 3..5 and falls back to the default on junk", () => {
-  assert.equal(parseColumns("3"), 3);
-  assert.equal(parseColumns("4"), DEFAULT_COLUMNS);
-  assert.equal(parseColumns("5"), 5);
-  assert.equal(parseColumns("1"), MIN_COLUMNS);
-  assert.equal(parseColumns("99"), MAX_COLUMNS);
-  assert.equal(parseColumns("4.6"), 5);
-  assert.equal(parseColumns("abc"), DEFAULT_COLUMNS);
-  assert.equal(parseColumns(null), DEFAULT_COLUMNS);
+test("columnsForWidth fits as many >=minBox columns as possible", () => {
+  // 1000px avail, 110px min box, 8px gap -> floor(1008/118) = 8 columns
+  assert.equal(columnsForWidth(1000, MIN_BOX_WIDTH, 8), 8);
+  assert.equal(columnsForWidth(300, MIN_BOX_WIDTH, 8), 2);
+  assert.equal(columnsForWidth(118, MIN_BOX_WIDTH, 8), 1);
+  assert.equal(columnsForWidth(50, MIN_BOX_WIDTH, 8), 1); // never below 1
+  assert.equal(columnsForWidth(0, MIN_BOX_WIDTH, 8), 1);
+  assert.equal(columnsForWidth(NaN, MIN_BOX_WIDTH, 8), 1);
+  // wider window -> more columns (responsive)
+  assert.ok(columnsForWidth(1600, MIN_BOX_WIDTH, 8) > columnsForWidth(600, MIN_BOX_WIDTH, 8));
 });
 
 test("initialsFor: single word -> first two letters, multi-word -> first letters of first two words", () => {
@@ -184,13 +179,4 @@ test("boxLabel shows the name when it fits, initials when it doesn't", () => {
   assert.equal(boxLabel("Very Long Account Name", false), "VL");
 });
 
-test("parseBoxSize clamps to 80..240 and falls back to the default on junk", () => {
-  assert.equal(parseBoxSize("96"), 96);
-  assert.equal(parseBoxSize("128"), DEFAULT_BOX_SIZE);
-  assert.equal(parseBoxSize("160"), 160);
-  assert.equal(parseBoxSize("10"), MIN_BOX_SIZE);
-  assert.equal(parseBoxSize("9999"), MAX_BOX_SIZE);
-  assert.equal(parseBoxSize("abc"), DEFAULT_BOX_SIZE);
-  assert.equal(parseBoxSize(null), DEFAULT_BOX_SIZE);
-  assert.equal(parseBoxSize(""), DEFAULT_BOX_SIZE);
-});
+

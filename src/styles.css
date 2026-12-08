@@ -436,19 +436,18 @@ select:focus {
    on hover at the bottom of the box. */
 #account-list.compact {
   display: grid;
-  /* fixed-size boxes: column count and px size are set inline from the
-     settings (var() inside repeat() and aspect-ratio on grid items are
-     unreliable in WebKitGTK and made boxes overlap after a window resize) */
-  grid-template-columns: repeat(4, 128px);
+  /* responsive: JS sets the exact column count inline from the window width
+     (var() inside repeat() and aspect-ratio on grid items are unreliable in
+     WebKitGTK and made boxes overlap after a window resize); this is the
+     no-JS fallback */
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
   gap: var(--space-2);
   align-content: start;
-  justify-content: start;
-  overflow: auto; /* horizontal scroll if the window is narrower than N boxes */
 }
 
 #account-list.compact .account {
   min-width: 0;
-  /* square: grid-auto-rows is set to the box size in px from JS (sizeBoxes) */
+  /* square: grid-auto-rows is set to the measured column width in px from JS */
   margin-bottom: 0;
   padding: var(--space-2);
   display: flex;
