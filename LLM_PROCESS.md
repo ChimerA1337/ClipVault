@@ -165,6 +165,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 23 — 2026-12-01 — fix: compact boxes overlapping after window resize (WebKitGTK aspect-ratio grid bug)
+
+- **Task given to the AI:** User: "the boxes overlap each other i think, fix it" (screenshot of compact mode; the visible row looked fine, so the overlap appears on/after resize).
+- **What the AI produced:** Diagnosed two WebKitGTK hazards in the compact CSS: (1) `aspect-ratio: 1/1` on grid items — WebKit keeps a stale inline contribution when the grid container shrinks (bug 322714), so rows get sized from old widths and boxes overlap; (2) `grid-template-columns: repeat(var(--cols), ...)` — var() inside repeat() is unreliable in WebKit. Fix: the column count is now applied as an inline `grid-template-columns: repeat(N, minmax(0,1fr))` in `applyLayout()`, and square boxes are produced by an explicit `grid-auto-rows` in **pixels**, computed by a new `sizeBoxes()` from the measured column width (`clientWidth - padding - gaps`) — called at the end of every `renderAccounts()` and on window resize. `aspect-ratio` removed from styles.css. JS tests still 19/19 (`node --test`), syntax ok. SPEC log row 19. Pushed to `desktop` (PR #4).
+- **What I kept / changed:** Behavior identical (squares, 3/4/5 per row, hover icons, initials); only the sizing mechanism changed. List mode untouched.
+- **Observations:** Couldn't reproduce in the sandbox (no WebKitGTK), so the fix removes the engine-fragile constructs entirely rather than patching around the specific bug — explicit px rows are deterministic in every engine. User should verify with a small window + resize.
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>

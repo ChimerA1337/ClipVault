@@ -293,7 +293,8 @@ async function init() {
   function applyLayout() {
     const compact = layout === "compact";
     els.list.classList.toggle("compact", compact);
-    els.list.style.setProperty("--cols", String(columns));
+    // inline, not var(): repeat(var(--n), ...) is unreliable in WebKitGTK
+    els.list.style.gridTemplateColumns = compact ? `repeat(${columns}, minmax(0, 1fr))` : "";
     els.columnsRow.classList.toggle("hidden", !compact);
     try {
       localStorage.setItem(LAYOUT_KEY, layout);
@@ -384,11 +385,28 @@ async function init() {
           ? "No accounts yet. Click + to add one."
           : "No matches.";
       els.list.appendChild(li);
+      sizeBoxes();
       return;
     }
     for (const a of filtered) {
       els.list.appendChild(layout === "compact" ? buildBox(a) : buildRow(a));
     }
+    sizeBoxes();
+  }
+
+  // Compact boxes are squares: row height = column width, computed in px.
+  // (aspect-ratio on grid items mis-sizes rows in WebKitGTK after resizes,
+  // which made boxes overlap — explicit grid-auto-rows avoids that entirely.)
+  function sizeBoxes() {
+    if (layout !== "compact") {
+      els.list.style.gridAutoRows = "";
+      return;
+    }
+    const cs = getComputedStyle(els.list);
+    const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    const gap = parseFloat(cs.columnGap) || 0;
+    const w = (els.list.clientWidth - padX - gap * (columns - 1)) / columns;
+    if (w > 0) els.list.style.gridAutoRows = `${Math.max(72, Math.round(w))}px`;
   }
 
   function buildRow(a) {
