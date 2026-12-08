@@ -436,17 +436,19 @@ select:focus {
    on hover at the bottom of the box. */
 #account-list.compact {
   display: grid;
-  /* exact column count is set inline from the setting (var() inside repeat()
-     and aspect-ratio on grid items are unreliable in WebKitGTK and can make
-     boxes overlap after a window resize) */
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* fixed-size boxes: column count and px size are set inline from the
+     settings (var() inside repeat() and aspect-ratio on grid items are
+     unreliable in WebKitGTK and made boxes overlap after a window resize) */
+  grid-template-columns: repeat(4, 128px);
   gap: var(--space-2);
   align-content: start;
+  justify-content: start;
+  overflow: auto; /* horizontal scroll if the window is narrower than N boxes */
 }
 
 #account-list.compact .account {
   min-width: 0;
-  /* square via grid-auto-rows set in px from JS (see sizeBoxes) */
+  /* square: grid-auto-rows is set to the box size in px from JS (sizeBoxes) */
   margin-bottom: 0;
   padding: var(--space-2);
   display: flex;
@@ -497,8 +499,28 @@ select:focus {
   display: block;
 }
 
+/* transparent backdrop behind the account box menu: clicking it (or anywhere
+   outside) closes the menu — even where the menu overlaps a box below */
+#box-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+}
+
 .box-menu {
   width: 10em;
+  z-index: 70;
+}
+
+/* horizontal radio groups (boxes per row / box size) keep settings compact */
+.radio-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+}
+
+.radio-row .radio {
+  width: auto;
 }
 
 .box-menu button {

@@ -174,6 +174,15 @@ Never put real passwords, master passwords, or account credentials in this file.
 
 ---
 
+## Session 24 — 2026-12-01 — compact mode round 2: settings scuff, dropdown click-out, fixed box size
+
+- **Task given to the AI:** User with two screenshots: (1) settings menu looks scuffed (the boxes-per-row '5' radio was cut off below the fold); (2) can't click out of the account dropdown menu — it overlaps the box below and swallows clicks; (3) make the box size fixed and configurable in Settings.
+- **What the AI produced:** (1) Settings: boxes-per-row and the new box-size radios are horizontal `.radio-row` groups, so all options fit without scrolling; section spacing unchanged otherwise. (2) Dropdown: new `#box-backdrop` transparent full-screen layer under `#box-menu` (z 65/70) — clicking it, anywhere outside, or pressing Escape closes the menu (`closeBoxMenu()`); the menu still anchors/flips via `placeNear`, so it no longer traps clicks on the box below. (3) Fixed box size: new setting `clipvault.boxSize` with radios Small 96 / Medium 128 / Large 160 (`parseBoxSize` clamps 80–240, default 128); compact grid now uses fixed px columns `repeat(N, S px)` and `grid-auto-rows: S px` (square boxes of exactly S px), with horizontal scroll when the window is narrower than N×S; the old measured `sizeBoxes` collapsed to setting the row height from the setting. `parseBoxSize` unit-tested — JS tests 20/20. SPEC W-49 updated + log row 20. Pushed to `desktop` (PR #4).
+- **What I kept / changed:** List layout, hover icons, initials fallback, 3/4/5-per-row all unchanged; compact boxes changed from auto-sized squares to fixed-size squares per the request.
+- **Observations:** The click-out bug was a stacking issue, not a missing handler: the fixed-position menu overlapped the next row, so clicks on the covered part hit the menu itself. A backdrop is the robust fix (same pattern as the mobile Popover).
+
+---
+
 ## Session template (copy for each new session)
 
 ## Session N — YYYY-MM-DD — <short title>

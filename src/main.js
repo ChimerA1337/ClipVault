@@ -85,6 +85,18 @@ export function parseColumns(value) {
   return Math.min(MAX_COLUMNS, Math.max(MIN_COLUMNS, n));
 }
 
+export const BOX_SIZE_KEY = "clipvault.boxSize";
+export const MIN_BOX_SIZE = 80;
+export const MAX_BOX_SIZE = 240;
+export const DEFAULT_BOX_SIZE = 128;
+
+export function parseBoxSize(value) {
+  if (value === null || value === undefined || String(value).trim() === "") return DEFAULT_BOX_SIZE;
+  const n = Math.round(Number(value));
+  if (!Number.isFinite(n)) return DEFAULT_BOX_SIZE;
+  return Math.min(MAX_BOX_SIZE, Math.max(MIN_BOX_SIZE, n));
+}
+
 // Compact boxes show initials when the full name does not fit the box.
 export function initialsFor(name) {
   const words = String(name).trim().split(/[\s\-_./\\]+/).filter(Boolean);
@@ -194,6 +206,7 @@ async function init() {
     confirmNo: $("confirm-no"),
     toast: $("toast"),
     boxMenu: $("box-menu"),
+    boxBackdrop: $("box-backdrop"),
     bmEdit: $("bm-edit"),
     bmDelete: $("bm-delete"),
     columnsRow: $("columns-row"),
@@ -204,6 +217,7 @@ async function init() {
   let toastTimer = null;
   let layout = "list";
   let columns = DEFAULT_COLUMNS;
+  let boxSize = DEFAULT_BOX_SIZE;
   let boxAccount = null;
   let boxTrigger = null;
 
@@ -273,6 +287,7 @@ async function init() {
       aot = localStorage.getItem(AOT_KEY) === "1";
       layout = parseLayout(localStorage.getItem(LAYOUT_KEY));
       columns = parseColumns(localStorage.getItem(COLUMNS_KEY));
+      boxSize = parseBoxSize(localStorage.getItem(BOX_SIZE_KEY));
     } catch {}
     applyTheme(theme);
     applyFontSize(fontSize);
@@ -285,6 +300,9 @@ async function init() {
     document.querySelectorAll('input[name="columns"]').forEach((r) => {
       r.checked = r.value === String(columns);
     });
+    document.querySelectorAll('input[name="boxsize"]').forEach((r) => {
+      r.checked = r.value === String(boxSize);
+    });
     els.fontSize.value = fontSize;
     els.aot.checked = aot;
     applyLayout();
@@ -293,12 +311,14 @@ async function init() {
   function applyLayout() {
     const compact = layout === "compact";
     els.list.classList.toggle("compact", compact);
-    // inline, not var(): repeat(var(--n), ...) is unreliable in WebKitGTK
-    els.list.style.gridTemplateColumns = compact ? `repeat(${columns}, minmax(0, 1fr))` : "";
+    // inline, not var(): repeat(var(--n), ...) is unreliable in WebKitGTK.
+    // Fixed-size boxes: N columns of exactly boxSize px (square rows set in sizeBoxes).
+    els.list.style.gridTemplateColumns = compact ? `repeat(${columns}, ${boxSize}px)` : "";
     els.columnsRow.classList.toggle("hidden", !compact);
     try {
       localStorage.setItem(LAYOUT_KEY, layout);
       localStorage.setItem(COLUMNS_KEY, String(columns));
+      localStorage.setItem(BOX_SIZE_KEY, String(boxSize));
     } catch {}
     renderAccounts();
   }
@@ -394,19 +414,11 @@ async function init() {
     sizeBoxes();
   }
 
-  // Compact boxes are squares: row height = column width, computed in px.
-  // (aspect-ratio on grid items mis-sizes rows in WebKitGTK after resizes,
-  // which made boxes overlap — explicit grid-auto-rows avoids that entirely.)
+  // Compact boxes are fixed-size squares: rows are exactly boxSize px tall.
+  // (explicit px grid-auto-rows instead of aspect-ratio — WebKitGTK mis-sizes
+  // aspect-ratio grid rows after resizes, which made boxes overlap)
   function sizeBoxes() {
-    if (layout !== "compact") {
-      els.list.style.gridAutoRows = "";
-      return;
-    }
-    const cs = getComputedStyle(els.list);
-    const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
-    const gap = parseFloat(cs.columnGap) || 0;
-    const w = (els.list.clientWidth - padX - gap * (columns - 1)) / columns;
-    if (w > 0) els.list.style.gridAutoRows = `${Math.max(72, Math.round(w))}px`;
+    els.list.style.gridAutoRows = layout === "compact" ? `${boxSize}px` : "";
   }
 
   function buildRow(a) {
@@ -480,8 +492,14 @@ async function init() {
   function openBoxMenu(a, trigger) {
     boxAccount = a;
     boxTrigger = trigger;
+    els.boxBackdrop.classList.remove("hidden");
     els.boxMenu.classList.remove("hidden");
     placeNear(els.boxMenu, trigger);
+  }
+
+  function closeBoxMenu() {
+    els.boxMenu.classList.add("hidden");
+    els.boxBackdrop.classList.add("hidden");
   }
 
   async function copySecret(cmd, name) {
@@ -728,7 +746,7 @@ async function init() {
       els.genMenu.classList.add("hidden");
     }
     if (!els.boxMenu.classList.contains("hidden") && !els.boxMenu.contains(e.target)) {
-      els.boxMenu.classList.add("hidden");
+      closeBoxMenu();
     }
   });
   els.fPassToggle.addEventListener("click", async () => {
@@ -757,12 +775,24 @@ async function init() {
       applyLayout();
     });
   });
+  document.querySelectorAll('input[name="boxsize"]').forEach((r) => {
+    r.addEventListener("change", () => {
+      boxSize = parseBoxSize(r.value);
+      applyLayout();
+    });
+  });
+  // the transparent backdrop guarantees "click outside closes" even where the
+  // menu overlaps a box (the topmost element would otherwise eat the click)
+  els.boxBackdrop.addEventListener("click", closeBoxMenu);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeBoxMenu();
+  });
   els.bmEdit.addEventListener("click", () => {
-    els.boxMenu.classList.add("hidden");
+    closeBoxMenu();
     if (boxAccount) openModal(boxAccount, boxTrigger);
   });
   els.bmDelete.addEventListener("click", () => {
-    els.boxMenu.classList.add("hidden");
+    closeBoxMenu();
     if (boxAccount) removeAccount(boxAccount.name, boxTrigger);
   });
   window.addEventListener("resize", () => renderAccounts());

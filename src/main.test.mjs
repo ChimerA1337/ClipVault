@@ -12,6 +12,7 @@ import {
   generatePassword,
   parseLayout,
   parseColumns,
+  parseBoxSize,
   initialsFor,
   boxLabel,
   MIN_FONT_SIZE,
@@ -23,6 +24,9 @@ import {
   MIN_COLUMNS,
   MAX_COLUMNS,
   DEFAULT_COLUMNS,
+  MIN_BOX_SIZE,
+  MAX_BOX_SIZE,
+  DEFAULT_BOX_SIZE,
 } from "./main.js";
 
 const accounts = [
@@ -178,4 +182,15 @@ test("initialsFor: single word -> first two letters, multi-word -> first letters
 test("boxLabel shows the name when it fits, initials when it doesn't", () => {
   assert.equal(boxLabel("GitHub", true), "GitHub");
   assert.equal(boxLabel("Very Long Account Name", false), "VL");
+});
+
+test("parseBoxSize clamps to 80..240 and falls back to the default on junk", () => {
+  assert.equal(parseBoxSize("96"), 96);
+  assert.equal(parseBoxSize("128"), DEFAULT_BOX_SIZE);
+  assert.equal(parseBoxSize("160"), 160);
+  assert.equal(parseBoxSize("10"), MIN_BOX_SIZE);
+  assert.equal(parseBoxSize("9999"), MAX_BOX_SIZE);
+  assert.equal(parseBoxSize("abc"), DEFAULT_BOX_SIZE);
+  assert.equal(parseBoxSize(null), DEFAULT_BOX_SIZE);
+  assert.equal(parseBoxSize(""), DEFAULT_BOX_SIZE);
 });
